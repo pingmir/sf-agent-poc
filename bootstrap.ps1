@@ -24,6 +24,8 @@ __pycache__/
 .pytest_cache/
 .sfdx/
 .sf/
+.env.*
+!.env.example
 '@
 
 W "requirements.txt" @'
@@ -53,6 +55,7 @@ Tests: pytest -q
 W "CLAUDE.md" @'
 # Project rules
 LangChain + LangGraph agents on Salesforce (sales, orders). Python 3.11, simple-salesforce.
+Salesforce auth is the sf CLI OAuth login (`sf org login web --alias dev-org`); no SF_* credentials in .env.
 
 ## How to work (always)
 - Investigate first. Report findings before proposing changes.
@@ -116,7 +119,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.14"
       - run: pip install -r requirements.txt
       - run: pytest -q
 '@
@@ -160,16 +163,46 @@ import re
 
 SF_ID = re.compile(r"^[a-zA-Z0-9]{15,18}$")
 
+MAX_LIMIT = 2000  # Salesforce returns at most 2000 records per query batch
+
+_LITERAL = re.compile(r"'(?:\\.|[^'\\])*'")
+_LOCKING = re.compile(r"(?i)\bfor\s+(update|view|reference)\b")
+_LIMIT = re.compile(r"(?i)\blimit\s+(\d+)")
+
+
+def _mask(q: str) -> str:
+    """Blank out string literals (same length) so keywords inside them are ignored."""
+    return _LITERAL.sub(lambda m: "'" + "_" * (len(m.group()) - 2) + "'", q)
+
+
 def is_safe_select(q: str) -> bool:
     q = q.strip()
-    return bool(re.match(r"(?i)^select\b", q)) and ";" not in q
+    return (
+        bool(re.match(r"(?i)^select\b", q))
+        and ";" not in q
+        and not _LOCKING.search(_mask(q))  # FOR UPDATE locks rows; FOR VIEW/REFERENCE touch tracking
+    )
+
 
 def with_limit(q: str, default: int = 50) -> str:
+    """Add LIMIT <default> if the outer query has none; clamp an existing one to MAX_LIMIT."""
     q = q.strip()
-    return q if re.search(r"(?i)\blimit\s+\d+", q) else f"{q} LIMIT {default}"
+    masked = _mask(q)
+    for m in _LIMIT.finditer(masked):
+        if masked[: m.start()].count("(") == masked[: m.start()].count(")"):  # outer query only
+            if int(m.group(1)) <= MAX_LIMIT:
+                return q
+            return q[: m.start(1)] + str(MAX_LIMIT) + q[m.end(1):]
+    return f"{q} LIMIT {default}"
+
 
 def is_sf_id(value: str) -> bool:
-    return bool(SF_ID.match(value or ""))
+    return bool(SF_ID.fullmatch(value or ""))
+
+
+def sentence_count(text: str) -> int:
+    parts = re.split(r"(?<=[.!?])\s+", (text or "").strip())
+    return len([p for p in parts if p])
 '@
 
 W "src\rules.py" @'
@@ -197,10 +230,29 @@ def decide(issues: list[tuple[str, str]]) -> str:
     if codes & HARD:
         return "reject"
     return "review" if codes else "approve"
+
+MAX_TEXT = 255
+
+def proposal_errors(p: dict, allowed_stages: set[str]) -> list[str]:
+    errs = []
+    if p.get("stage") is not None and p["stage"] not in allowed_stages:
+        errs.append(f"Unknown stage: {p['stage']}")
+    if p.get("amount") is not None and p["amount"] <= 0:
+        errs.append("Amount must be positive")
+    if len(p.get("next_step") or "") > MAX_TEXT:
+        errs.append("Next step too long")
+    subject = (p.get("task_subject") or "").strip()
+    if not subject:
+        errs.append("Task subject required")
+    elif len(subject) > MAX_TEXT:
+        errs.append("Task subject too long")
+    return errs
 '@
 
 W "tests\test_guards.py" @'
-from src.guards import is_safe_select, with_limit, is_sf_id
+import pytest
+
+from src.guards import MAX_LIMIT, is_safe_select, with_limit, is_sf_id, sentence_count
 
 def test_select_ok():
     assert is_safe_select("SELECT Id FROM Account")
@@ -216,10 +268,64 @@ def test_limit_added():
 def test_sf_id():
     assert is_sf_id("001000000000001AAA")
     assert not is_sf_id("x' OR Name != '")
+
+def test_sf_id_rejects_trailing_newline_and_whitespace():
+    assert not is_sf_id("001000000000001AAA\n")
+    assert not is_sf_id(" 001000000000001AAA")
+    assert not is_sf_id("")
+    assert not is_sf_id(None)
+
+def test_sentence_count():
+    assert sentence_count("") == 0
+    assert sentence_count(None) == 0
+    assert sentence_count("One sentence.") == 1
+    assert sentence_count("First. Second!") == 2
+    assert sentence_count("One. Two? Three.") == 3
+    assert sentence_count("Total $54,000.50 exceeds the limit.") == 1
+
+
+@pytest.mark.parametrize("q", [
+    "SELECT Id FROM Account FOR UPDATE",
+    "select id from account for update",
+    "SELECT Id FROM Account\nFOR   VIEW",
+    "SELECT Id FROM Account LIMIT 5 FOR REFERENCE",
+    "SELECT Id FROM Account FOR UPDATE ALL ROWS",
+])
+def test_blocks_locking_and_tracking_clauses(q):
+    assert not is_safe_select(q)
+
+
+def test_for_keyword_inside_string_literal_is_allowed():
+    assert is_safe_select("SELECT Id FROM Account WHERE Name = 'wait for update'")
+    assert is_safe_select("SELECT Id FROM Account WHERE Name = 'O\\'Brien for view'")
+
+
+def test_limit_is_clamped_to_max():
+    assert with_limit("SELECT Id FROM Account LIMIT 100000") == f"SELECT Id FROM Account LIMIT {MAX_LIMIT}"
+    assert with_limit(f"SELECT Id FROM Account LIMIT {MAX_LIMIT + 1}").endswith(f"LIMIT {MAX_LIMIT}")
+    assert with_limit(f"SELECT Id FROM Account LIMIT {MAX_LIMIT}").endswith(f"LIMIT {MAX_LIMIT}")
+    assert with_limit("SELECT Id FROM Account LIMIT 7").endswith("LIMIT 7")
+    assert with_limit("select id from account limit 5000 offset 10") == f"select id from account limit {MAX_LIMIT} offset 10"
+
+
+def test_limit_inside_string_literal_is_ignored():
+    q = "SELECT Id FROM Account WHERE Name = 'limit 5'"
+    assert with_limit(q) == q + " LIMIT 50"
+    big = "SELECT Id FROM Account WHERE Name = 'limit 99999'"
+    assert with_limit(big) == big + " LIMIT 50"  # literal is not rewritten
+    esc = "SELECT Id FROM Account WHERE Name = 'O\\'Brien limit 5'"
+    assert with_limit(esc) == esc + " LIMIT 50"
+
+
+def test_subquery_limit_does_not_count_as_outer_limit():
+    q = "SELECT Id, (SELECT Id FROM Contacts LIMIT 5) FROM Account"
+    assert with_limit(q) == q + " LIMIT 50"
+    assert with_limit(q + " LIMIT 99999").endswith(f"LIMIT {MAX_LIMIT}")
+    assert "LIMIT 5)" in with_limit(q + " LIMIT 99999")  # subquery limit untouched
 '@
 
 W "tests\test_rules.py" @'
-from src.rules import find_issues, decide
+from src.rules import find_issues, decide, proposal_errors
 
 ITEM = {"Product2": {"Name": "Widget", "IsActive": True}, "Quantity": 2, "UnitPrice": 10}
 ORDER = {"BillingStreet": "1 Main St", "TotalAmount": 20}
@@ -233,6 +339,28 @@ def test_inactive_product_rejected():
 
 def test_large_amount_goes_to_review():
     assert decide(find_issues({**ORDER, "TotalAmount": 60_000}, [ITEM])) == "review"
+
+STAGES = {"Qualification", "Negotiation/Review"}
+PROP = {"stage": "Negotiation/Review", "amount": 65000.0, "next_step": "Send contract", "task_subject": "Follow up"}
+
+def test_valid_proposal_has_no_errors():
+    assert proposal_errors(PROP, STAGES) == []
+    assert proposal_errors({"task_subject": "Follow up"}, STAGES) == []
+
+def test_proposal_unknown_stage():
+    assert proposal_errors({**PROP, "stage": "Bogus"}, STAGES) == ["Unknown stage: Bogus"]
+
+def test_proposal_non_positive_amount():
+    assert proposal_errors({**PROP, "amount": 0}, STAGES) == ["Amount must be positive"]
+    assert proposal_errors({**PROP, "amount": -5}, STAGES) == ["Amount must be positive"]
+
+def test_proposal_text_limits():
+    assert proposal_errors({**PROP, "next_step": "x" * 256}, STAGES) == ["Next step too long"]
+    assert proposal_errors({**PROP, "task_subject": "x" * 256}, STAGES) == ["Task subject too long"]
+
+def test_proposal_requires_subject():
+    assert proposal_errors({**PROP, "task_subject": "   "}, STAGES) == ["Task subject required"]
+    assert proposal_errors({k: v for k, v in PROP.items() if k != "task_subject"}, STAGES) == ["Task subject required"]
 '@
 
 W "scripts\check_env.py" @'
