@@ -22,3 +22,20 @@ def decide(issues: list[tuple[str, str]]) -> str:
     if codes & HARD:
         return "reject"
     return "review" if codes else "approve"
+
+MAX_TEXT = 255
+
+def proposal_errors(p: dict, allowed_stages: set[str]) -> list[str]:
+    errs = []
+    if p.get("stage") is not None and p["stage"] not in allowed_stages:
+        errs.append(f"Unknown stage: {p['stage']}")
+    if p.get("amount") is not None and p["amount"] <= 0:
+        errs.append("Amount must be positive")
+    if len(p.get("next_step") or "") > MAX_TEXT:
+        errs.append("Next step too long")
+    subject = (p.get("task_subject") or "").strip()
+    if not subject:
+        errs.append("Task subject required")
+    elif len(subject) > MAX_TEXT:
+        errs.append("Task subject too long")
+    return errs
