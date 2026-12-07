@@ -11,4 +11,4 @@ def with_limit(q: str, default: int = 50) -> str:
     return q if re.search(r"(?i)\blimit\s+\d+", q) else f"{q} LIMIT {default}"
 
 def is_sf_id(value: str) -> bool:
-    return bool(SF_ID.match(value or ""))
+    return bool(SF_ID.fullmatch(value or ""))
