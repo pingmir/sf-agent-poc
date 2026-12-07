@@ -56,6 +56,7 @@ W "CLAUDE.md" @'
 # Project rules
 LangChain + LangGraph agents on Salesforce (sales, orders). Python 3.11, simple-salesforce.
 Salesforce auth is the sf CLI OAuth login (`sf org login web --alias dev-org`); no SF_* credentials in .env.
+Read paths use `get_sf_readonly()`; the write-capable `get_sf()` is only for a write node behind an approval.
 
 ## How to work (always)
 - Investigate first. Report findings before proposing changes.
@@ -373,8 +374,8 @@ missing = [k for k in need if not os.getenv(k)]
 if missing:
     sys.exit(f"Missing in .env: {missing}")
 
-from src.sf_client import get_sf
-sf = get_sf()
+from src.sf_client import get_sf_readonly
+sf = get_sf_readonly()
 print("Salesforce OK. Accounts:", sf.query("SELECT COUNT() FROM Account")["totalSize"])
 '@
 

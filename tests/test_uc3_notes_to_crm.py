@@ -2,6 +2,7 @@ import pytest
 from langgraph.types import Command
 
 from src import uc3_notes_to_crm as uc3
+from src.sf_client import ReadOnlySF
 
 OPP = "006000000000001AAA"
 STAGES = ["Qualification", "Negotiation/Review"]
@@ -39,10 +40,13 @@ class FakeSF:
 
 @pytest.fixture
 def env(monkeypatch):
-    sf, calls = FakeSF(), []
-    monkeypatch.setattr(uc3, "get_sf", lambda: calls.append(1) or sf)
+    sf, calls, full_calls = FakeSF(), [], []
+    # reads get a ReadOnlySF view (no write methods); only `write` may obtain the full client
+    monkeypatch.setattr(uc3, "get_sf_readonly", lambda: calls.append(1) or ReadOnlySF(sf))
+    monkeypatch.setattr(uc3, "get_sf", lambda: calls.append(1) or full_calls.append(1) or sf)
     monkeypatch.setattr(uc3, "propose", lambda notes, current: uc3.Proposal(**PROPOSAL))
-    sf.factory_calls = calls
+    sf.factory_calls = calls  # any session (read or write)
+    sf.full_calls = full_calls  # write-capable client only
     return sf
 
 
@@ -66,6 +70,7 @@ def test_rejection_makes_no_write_call(env, resume):
     app, cfg, _ = _start()
     final = app.invoke(Command(resume=resume), cfg)
     assert env.writes == []
+    assert env.full_calls == []  # a rejection never even obtains the write-capable client
     assert final["approved"] is False
     assert "result" not in final
 
@@ -80,6 +85,7 @@ def test_approval_writes_update_then_task(env):
                          "ActivityDate": "2026-12-11", "Description": "Per call"}),
     ]
     assert final["result"]["task_id"] == "00T000000000001AAA"
+    assert env.full_calls == [1]  # the write-capable client is obtained exactly once, in `write`
 
 
 @pytest.mark.parametrize("bad", ["", "abc", OPP + "\n", "006' OR Id != '"])
@@ -95,14 +101,14 @@ def test_invalid_proposal_ends_without_prompt_or_write(env, monkeypatch):
                         lambda n, c: uc3.Proposal(**{**PROPOSAL, "stage": "Bogus"}))
     _, _, out = _start()
     assert "__interrupt__" not in out and out["errors"] == ["Unknown stage: Bogus"]
-    assert env.writes == []
+    assert env.writes == [] and env.full_calls == []
 
 
 def test_missing_opportunity_ends_without_write(env):
     env.records = False
     _, _, out = _start()
     assert "__interrupt__" not in out and "not found" in out["errors"][0]
-    assert env.writes == []
+    assert env.writes == [] and env.full_calls == []
 
 
 @pytest.mark.parametrize("state", [{}, {"approved": False}, {"approved": "yes"}])

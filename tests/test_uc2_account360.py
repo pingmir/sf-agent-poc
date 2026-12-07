@@ -31,7 +31,7 @@ class FakeSF:
 @pytest.fixture
 def sf(monkeypatch):
     fake, calls = FakeSF(), []
-    monkeypatch.setattr(uc2, "get_sf", lambda: calls.append(1) or fake)
+    monkeypatch.setattr(uc2, "get_sf_readonly", lambda: calls.append(1) or fake)
     fake.factory_calls = calls
     return fake
 

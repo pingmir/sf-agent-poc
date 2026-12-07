@@ -7,6 +7,6 @@ missing = [k for k in need if not os.getenv(k)]
 if missing:
     sys.exit(f"Missing in .env: {missing}")
 
-from src.sf_client import get_sf
-sf = get_sf()
+from src.sf_client import get_sf_readonly
+sf = get_sf_readonly()
 print("Salesforce OK. Accounts:", sf.query("SELECT COUNT() FROM Account")["totalSize"])

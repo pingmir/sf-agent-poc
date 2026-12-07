@@ -97,3 +97,69 @@ def test_no_password_fallback(monkeypatch):
     with pytest.raises(RuntimeError):
         sf_client.get_sf()
     assert seen == {}
+
+
+class _Inner:
+    """Stands in for a full simple_salesforce.Salesforce, including write-capable attributes."""
+
+    def __init__(self):
+        self.calls = []
+        self.Account = self.Opportunity = self.Task = object()
+
+    def query(self, soql):
+        self.calls.append(("query", soql))
+        return {"records": []}
+
+    def restful(self, path, params=None, method="GET", **kw):
+        self.calls.append(("restful", path, params, method))
+        return {}
+
+    def bulk(self):
+        raise AssertionError("must be unreachable")
+
+    def apexecute(self, *a, **k):
+        raise AssertionError("must be unreachable")
+
+
+def test_readonly_passes_query_and_forces_get():
+    inner = _Inner()
+    ro = sf_client.ReadOnlySF(inner)
+    ro.query("SELECT Id FROM Account")
+    ro.restful("sobjects/Account/describe")
+    ro.restful("sobjects/Account/describe", {"a": 1})
+    assert inner.calls == [
+        ("query", "SELECT Id FROM Account"),
+        ("restful", "sobjects/Account/describe", None, "GET"),
+        ("restful", "sobjects/Account/describe", {"a": 1}, "GET"),
+    ]
+
+
+def test_readonly_cannot_change_http_method():
+    ro = sf_client.ReadOnlySF(_Inner())
+    with pytest.raises(TypeError):
+        ro.restful("sobjects/Account", method="POST")
+
+
+@pytest.mark.parametrize("name", [
+    "Account", "Opportunity", "Task", "create", "update", "delete", "upsert", "bulk", "bulk2",
+    "apexecute", "mdapi", "session", "session_id",
+])
+def test_readonly_exposes_no_write_surface(name):
+    ro = sf_client.ReadOnlySF(_Inner())
+    with pytest.raises(AttributeError):
+        getattr(ro, name)
+
+
+def test_readonly_cannot_gain_attributes():
+    ro = sf_client.ReadOnlySF(_Inner())
+    with pytest.raises(AttributeError):
+        ro.Account = object()
+
+
+def test_get_sf_readonly_wraps_a_fresh_get_sf(monkeypatch):
+    calls = []
+    inner = _Inner()
+    monkeypatch.setattr(sf_client, "get_sf", lambda: calls.append(1) or inner)
+    a, b = sf_client.get_sf_readonly(), sf_client.get_sf_readonly()
+    assert isinstance(a, sf_client.ReadOnlySF) and a is not b
+    assert calls == [1, 1]  # a fresh session every call

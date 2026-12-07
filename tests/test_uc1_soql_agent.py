@@ -28,7 +28,7 @@ class FakeSF:
 def sf(monkeypatch):
     fake = FakeSF()
     calls = []
-    monkeypatch.setattr(uc1, "get_sf", lambda: calls.append(1) or fake)
+    monkeypatch.setattr(uc1, "get_sf_readonly", lambda: calls.append(1) or fake)
     fake.factory_calls = calls
     return fake
 
