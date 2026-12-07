@@ -54,7 +54,7 @@ Tests: pytest -q
 
 W "CLAUDE.md" @'
 # Project rules
-LangChain + LangGraph agents on Salesforce (sales, orders). Python 3.11, simple-salesforce.
+LangChain + LangGraph agents on Salesforce (sales, orders). Python 3.14, simple-salesforce.
 Salesforce auth is the sf CLI OAuth login (`sf org login web --alias dev-org`); no SF_* credentials in .env.
 Read paths use `get_sf_readonly()`; the write-capable `get_sf()` is only for a write node behind an approval.
 
