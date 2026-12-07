@@ -12,3 +12,7 @@ def with_limit(q: str, default: int = 50) -> str:
 
 def is_sf_id(value: str) -> bool:
     return bool(SF_ID.fullmatch(value or ""))
+
+def sentence_count(text: str) -> int:
+    parts = re.split(r"(?<=[.!?])\s+", (text or "").strip())
+    return len([p for p in parts if p])
