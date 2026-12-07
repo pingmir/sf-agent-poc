@@ -14,3 +14,9 @@ def test_limit_added():
 def test_sf_id():
     assert is_sf_id("001000000000001AAA")
     assert not is_sf_id("x' OR Name != '")
+
+def test_sf_id_rejects_trailing_newline_and_whitespace():
+    assert not is_sf_id("001000000000001AAA\n")
+    assert not is_sf_id(" 001000000000001AAA")
+    assert not is_sf_id("")
+    assert not is_sf_id(None)
