@@ -37,10 +37,6 @@ pytest
 
 W ".env.example" @'
 ANTHROPIC_API_KEY=
-SF_USERNAME=
-SF_PASSWORD=
-SF_TOKEN=
-SF_DOMAIN=login
 LANGSMITH_TRACING=true
 LANGSMITH_API_KEY=
 '@
@@ -243,7 +239,7 @@ import os, sys
 from dotenv import load_dotenv
 
 load_dotenv()
-need = ["ANTHROPIC_API_KEY", "SF_USERNAME", "SF_PASSWORD", "SF_TOKEN"]
+need = ["ANTHROPIC_API_KEY"]
 missing = [k for k in need if not os.getenv(k)]
 if missing:
     sys.exit(f"Missing in .env: {missing}")
