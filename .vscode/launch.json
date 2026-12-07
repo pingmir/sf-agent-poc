@@ -1,0 +1,9 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "UC1 SOQL agent", "type": "debugpy", "request": "launch", "module": "src.uc1_soql_agent", "envFile": "${workspaceFolder}/.env" },
+    { "name": "UC2 Account 360", "type": "debugpy", "request": "launch", "module": "src.uc2_account360", "envFile": "${workspaceFolder}/.env" },
+    { "name": "UC3 Notes to CRM", "type": "debugpy", "request": "launch", "module": "src.uc3_notes_to_crm", "envFile": "${workspaceFolder}/.env" },
+    { "name": "UC4 Order validation", "type": "debugpy", "request": "launch", "module": "src.uc4_order_validation", "envFile": "${workspaceFolder}/.env" }
+  ]
+}

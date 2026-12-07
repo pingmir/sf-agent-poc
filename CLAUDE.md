@@ -1,0 +1,18 @@
+# Project rules
+LangChain + LangGraph agents on Salesforce (sales, orders). Python 3.11, simple-salesforce.
+
+## How to work (always)
+- Investigate first. Report findings before proposing changes.
+- Show the plan and the diff. Do NOT edit files or run write commands until I approve.
+- Never read, print or commit .env or any secret.
+- Salesforce access is read-only. Any write (create, update, delete) must sit behind
+  a LangGraph interrupt() approval node, and you must tell me before running it.
+- Keep business rules in plain Python (src/rules.py, src/guards.py). The LLM explains, it does not decide.
+
+## Git
+- Never commit to main. Branch: feature/<name>. Commit prefixes: feat, fix, chore, docs, test.
+- Open PRs with gh. Merge with --squash --delete-branch, only after I approve.
+
+## Quality
+- Add or update pytest tests for every rule or guard. Run pytest before proposing a commit.
+- Technical, dense explanations. Cite file:line.

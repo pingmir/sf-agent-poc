@@ -1,0 +1,7 @@
+langchain
+langchain-anthropic
+langgraph
+simple-salesforce
+python-dotenv
+pydantic
+pytest
