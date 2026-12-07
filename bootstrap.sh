@@ -3,7 +3,10 @@ set -e
 mkdir -p src tests scripts sfdx .claude/commands .github/workflows .vscode
 touch src/__init__.py tests/__init__.py scripts/__init__.py
 
-cat > .gitignore <<'EOF'
+# Write stdin to $1 only if it does not exist yet (never overwrite files edited since bootstrap).
+w() { if [ -e "$1" ]; then echo "skip (exists): $1"; cat >/dev/null; else cat > "$1"; fi; }
+
+w .gitignore <<'EOF'
 .venv/
 .env
 __pycache__/
@@ -12,7 +15,7 @@ __pycache__/
 .sf/
 EOF
 
-cat > requirements.txt <<'EOF'
+w requirements.txt <<'EOF'
 langchain
 langchain-anthropic
 langgraph
@@ -22,13 +25,13 @@ pydantic
 pytest
 EOF
 
-cat > .env.example <<'EOF'
+w .env.example <<'EOF'
 ANTHROPIC_API_KEY=
 LANGSMITH_TRACING=true
 LANGSMITH_API_KEY=
 EOF
 
-cat > README.md <<'EOF'
+w README.md <<'EOF'
 # sf-agent-poc
 POC: LangChain + LangGraph agents over Salesforce (sales and order process).
 Setup: python -m venv .venv, activate, pip install -r requirements.txt, copy .env.example to .env.
@@ -36,7 +39,7 @@ Check: python -m scripts.check_env
 Tests: pytest -q
 EOF
 
-cat > CLAUDE.md <<'EOF'
+w CLAUDE.md <<'EOF'
 # Project rules
 POC: LangChain + LangGraph agents on Salesforce (sales, orders). Python 3.11, simple-salesforce.
 
@@ -57,7 +60,7 @@ POC: LangChain + LangGraph agents on Salesforce (sales, orders). Python 3.11, si
 - Technical, dense explanations. Cite file:line.
 EOF
 
-cat > .claude/commands/new-feature.md <<'EOF'
+w .claude/commands/new-feature.md <<'EOF'
 ---
 description: Start a feature branch from an up-to-date main
 ---
@@ -66,7 +69,7 @@ Start work on feature "$ARGUMENTS".
 2. After I approve, run them and confirm the current branch.
 EOF
 
-cat > .claude/commands/ship.md <<'EOF'
+w .claude/commands/ship.md <<'EOF'
 ---
 description: Commit, push and open a PR for the current branch
 ---
@@ -77,7 +80,7 @@ description: Commit, push and open a PR for the current branch
 5. Show me the PR link. Do not merge.
 EOF
 
-cat > .claude/commands/merge.md <<'EOF'
+w .claude/commands/merge.md <<'EOF'
 ---
 description: Review PR status and squash merge after approval
 ---
@@ -86,13 +89,13 @@ description: Review PR status and squash merge after approval
 3. After approval: gh pr merge --squash --delete-branch, then git checkout main and git pull.
 EOF
 
-cat > .github/pull_request_template.md <<'EOF'
+w .github/pull_request_template.md <<'EOF'
 ## What changed
 ## How I tested it
 ## Salesforce writes? (yes/no, and where the approval node is)
 EOF
 
-cat > .github/workflows/ci.yml <<'EOF'
+w .github/workflows/ci.yml <<'EOF'
 name: ci
 on: [pull_request]
 jobs:
@@ -107,7 +110,7 @@ jobs:
       - run: pytest -q
 EOF
 
-cat > .vscode/settings.json <<'EOF'
+w .vscode/settings.json <<'EOF'
 {
   "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
   "python.testing.pytestEnabled": true,
@@ -117,7 +120,7 @@ cat > .vscode/settings.json <<'EOF'
 }
 EOF
 
-cat > .vscode/extensions.json <<'EOF'
+w .vscode/extensions.json <<'EOF'
 {
   "recommendations": [
     "anthropic.claude-code",
@@ -129,7 +132,7 @@ cat > .vscode/extensions.json <<'EOF'
 }
 EOF
 
-cat > .vscode/launch.json <<'EOF'
+w .vscode/launch.json <<'EOF'
 {
   "version": "0.2.0",
   "configurations": [
@@ -141,7 +144,7 @@ cat > .vscode/launch.json <<'EOF'
 }
 EOF
 
-cat > src/guards.py <<'EOF'
+w src/guards.py <<'EOF'
 import re
 
 SF_ID = re.compile(r"^[a-zA-Z0-9]{15,18}$")
@@ -158,7 +161,7 @@ def is_sf_id(value: str) -> bool:
     return bool(SF_ID.match(value or ""))
 EOF
 
-cat > src/rules.py <<'EOF'
+w src/rules.py <<'EOF'
 AMOUNT_REVIEW_LIMIT = 50_000
 HARD = {"NO_ITEMS", "INACTIVE_PRODUCT", "BAD_QTY_PRICE", "NO_BILLING"}
 
@@ -185,7 +188,7 @@ def decide(issues: list[tuple[str, str]]) -> str:
     return "review" if codes else "approve"
 EOF
 
-cat > tests/test_guards.py <<'EOF'
+w tests/test_guards.py <<'EOF'
 from src.guards import is_safe_select, with_limit, is_sf_id
 
 def test_select_ok():
@@ -204,7 +207,7 @@ def test_sf_id():
     assert not is_sf_id("x' OR Name != '")
 EOF
 
-cat > tests/test_rules.py <<'EOF'
+w tests/test_rules.py <<'EOF'
 from src.rules import find_issues, decide
 
 ITEM = {"Product2": {"Name": "Widget", "IsActive": True}, "Quantity": 2, "UnitPrice": 10}
@@ -221,7 +224,7 @@ def test_large_amount_goes_to_review():
     assert decide(find_issues({**ORDER, "TotalAmount": 60_000}, [ITEM])) == "review"
 EOF
 
-cat > scripts/check_env.py <<'EOF'
+w scripts/check_env.py <<'EOF'
 import os, sys
 from dotenv import load_dotenv
 
@@ -236,7 +239,7 @@ sf = get_sf()
 print("Salesforce OK. Accounts:", sf.query("SELECT COUNT() FROM Account")["totalSize"])
 EOF
 
-cat > scripts/seed_sample_data.py <<'EOF'
+w scripts/seed_sample_data.py <<'EOF'
 """WRITES to Salesforce. Run only after review. All records are prefixed 'POC'."""
 import datetime as dt
 from src.sf_client import get_sf
