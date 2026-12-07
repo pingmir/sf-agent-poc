@@ -58,13 +58,14 @@ Each use case below shows the integration, data flow, inputs and outputs, concep
 | 3 | Call notes to CRM update | Turn call notes into CRM updates, with a person deciding before anything is written. | [uc3-notes-to-crm.png](docs/images/uc3-notes-to-crm.png) |
 | 4 | Order validation | Check an order against business rules before it moves forward. | [uc4-order-validation.png](docs/images/uc4-order-validation.png) |
 
-![Use case 1, Natural language to SOQL: integration, data flow, concepts and how to test](docs/images/uc1-natural-language-to-soql.png)
+## Visual guides
+One page per use case: integration, data flow, concepts, learnings and how to test.
 
-![Use case 2, Account 360 summary: integration, data flow, concepts and how to test](docs/images/uc2-account-360.png)
-
-![Use case 3, Call notes to CRM update: integration, data flow, concepts and how to test](docs/images/uc3-notes-to-crm.png)
-
-![Use case 4, Order validation: integration, data flow, concepts and how to test](docs/images/uc4-order-validation.png)
+- [Architecture overview](docs/images/architecture-overview.png): layers and components shared by all use cases.
+- [UC1 Natural language to SOQL](docs/images/uc1-natural-language-to-soql.png): read-only, guarded SOQL.
+- [UC2 Account 360](docs/images/uc2-account-360.png): multi-tool agent, Id validation.
+- [UC3 Call notes to CRM](docs/images/uc3-notes-to-crm.png): LangGraph, writes only after approval.
+- [UC4 Order validation](docs/images/uc4-order-validation.png): rules in Python, LLM only explains.
 
 Text diagrams: [docs/use-cases.md](docs/use-cases.md)
 
