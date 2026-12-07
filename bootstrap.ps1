@@ -69,6 +69,8 @@ One page per use case: integration, data flow, concepts, learnings and how to te
 
 Text diagrams: [docs/use-cases.md](docs/use-cases.md)
 
+![Architecture overview: layers and components shared by all use cases](docs/images/architecture-overview.png)
+
 ## Setup
 Setup: python -m venv .venv, install requirements, copy .env.example to .env.
 Check: python -m scripts.check_env
