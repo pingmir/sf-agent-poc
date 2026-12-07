@@ -18,3 +18,4 @@ Read paths use `get_sf_readonly()`; the write-capable `get_sf()` is only for a w
 ## Quality
 - Add or update pytest tests for every rule or guard. Run pytest before proposing a commit.
 - Technical, dense explanations. Cite file:line.
+- Visual docs: docs/images/. Update the images when a use case changes.
