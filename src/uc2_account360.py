@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, field_validator
 from simple_salesforce.exceptions import SalesforceError
 
 from src.guards import is_safe_select, is_sf_id, with_limit
-from src.sf_client import get_sf
+from src.sf_client import get_sf_readonly
 
 MODEL = "anthropic:claude-sonnet-5-5"
 DEMO_QUESTION = "Give me an account 360 for Demo Acme"
@@ -51,7 +51,7 @@ def _query(soql: str) -> str:
         return "Rejected: only a single SOQL SELECT statement is allowed."
     soql = with_limit(soql)
     try:
-        res = get_sf().query(soql)
+        res = get_sf_readonly().query(soql)
     except SalesforceError as e:
         return f"Salesforce error: {e}\nSOQL: {soql}"
     return json.dumps(

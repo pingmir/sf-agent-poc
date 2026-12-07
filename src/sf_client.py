@@ -37,3 +37,28 @@ def get_sf() -> Salesforce:
     except (KeyError, TypeError):
         raise RuntimeError(f"Could not get a Salesforce session from the sf CLI; {_HINT}") from None
     return Salesforce(instance_url=url, session_id=token)
+
+
+class ReadOnlySF:
+    """Read-only view of a Salesforce session: only query() and GET restful() exist.
+
+    Any other attribute (Account, Opportunity, bulk, apexecute, ...) raises AttributeError, so code
+    that only needs to read cannot write by accident. This is an accident guard, not a security
+    boundary: the session token itself still carries the user's full permissions.
+    """
+
+    __slots__ = ("_sf",)
+
+    def __init__(self, sf):
+        self._sf = sf
+
+    def query(self, soql: str):
+        return self._sf.query(soql)
+
+    def restful(self, path: str, params=None):
+        return self._sf.restful(path, params=params, method="GET")
+
+
+def get_sf_readonly() -> ReadOnlySF:
+    """Fresh read-only session. Use this everywhere except a write node behind an approval."""
+    return ReadOnlySF(get_sf())

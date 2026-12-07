@@ -15,7 +15,7 @@ from langgraph.graph import END, START, StateGraph
 
 from src.guards import is_safe_select, is_sf_id, sentence_count, with_limit
 from src.rules import decide, find_issues
-from src.sf_client import get_sf
+from src.sf_client import get_sf_readonly
 
 MODEL = "anthropic:claude-sonnet-5-5"
 ACTIONS = {
@@ -59,7 +59,7 @@ def load(state: State) -> dict:
     oid = state["order_id"]
     if not is_sf_id(oid):
         raise ValueError("order_id must be a 15 or 18 character Salesforce Id")
-    sf = get_sf()
+    sf = get_sf_readonly()
     orders = _select(
         sf,
         "SELECT Id, OrderNumber, Status, TotalAmount, BillingStreet, Account.Name "

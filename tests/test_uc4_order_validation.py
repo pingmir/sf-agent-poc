@@ -31,7 +31,7 @@ class FakeSF:
 
 def _run(monkeypatch, order=GOOD_ORDER, items=(GOOD_ITEM,), llm="Rejected for X. Fix it."):
     sf = FakeSF(order, items)
-    monkeypatch.setattr(uc4, "get_sf", lambda: sf)
+    monkeypatch.setattr(uc4, "get_sf_readonly", lambda: sf)
     monkeypatch.setattr(uc4, "write_message", lambda state: llm)
     return sf, uc4.build_graph().invoke({"order_id": OID})
 
@@ -90,14 +90,14 @@ def test_fallback_is_always_two_sentences(decision, issues):
 @pytest.mark.parametrize("bad", ["", "abc", OID + "\n", "801' OR Id != '"])
 def test_bad_order_id_fails_before_session(monkeypatch, bad):
     calls = []
-    monkeypatch.setattr(uc4, "get_sf", lambda: calls.append(1))
+    monkeypatch.setattr(uc4, "get_sf_readonly", lambda: calls.append(1))
     with pytest.raises(ValueError):
         uc4.build_graph().invoke({"order_id": bad})
     assert calls == []
 
 
 def test_missing_order_raises(monkeypatch):
-    monkeypatch.setattr(uc4, "get_sf", lambda: FakeSF(order=None))
+    monkeypatch.setattr(uc4, "get_sf_readonly", lambda: FakeSF(order=None))
     with pytest.raises(LookupError):
         uc4.build_graph().invoke({"order_id": OID})
 

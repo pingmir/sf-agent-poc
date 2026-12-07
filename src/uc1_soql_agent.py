@@ -12,7 +12,7 @@ from langchain_core.tools import tool
 from simple_salesforce.exceptions import SalesforceError
 
 from src.guards import is_safe_select, with_limit
-from src.sf_client import get_sf
+from src.sf_client import get_sf_readonly
 
 MODEL = "anthropic:claude-sonnet-5-5"
 DEMO_QUESTION = "open opportunities over 50000 closing this month"
@@ -44,7 +44,7 @@ def describe_object(name: str) -> str:
     if not _OBJECT_NAME.match(name or ""):
         return "Rejected: object name must be a Salesforce API name (letters, digits, underscore)."
     try:
-        meta = get_sf().restful(f"sobjects/{name}/describe")
+        meta = get_sf_readonly().restful(f"sobjects/{name}/describe")
     except SalesforceError as e:
         return f"Salesforce error: {e}"
     fields = []
@@ -67,7 +67,7 @@ def run_soql(query: str) -> str:
         return "Rejected: only a single SOQL SELECT statement is allowed (no ';', no DML)."
     soql = with_limit(query)
     try:
-        res = get_sf().query(soql)
+        res = get_sf_readonly().query(soql)
     except SalesforceError as e:
         return f"Salesforce error: {e}\nSOQL: {soql}"
     rows = [_clean(r) for r in res["records"]]

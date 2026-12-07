@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from src.guards import is_safe_select, is_sf_id, with_limit
 from src.rules import proposal_errors
-from src.sf_client import get_sf
+from src.sf_client import get_sf, get_sf_readonly
 
 MODEL = "anthropic:claude-sonnet-5-5"
 DEMO_NOTES = (
@@ -91,7 +91,7 @@ def extract(state: State) -> dict:
     opp_id = state["opportunity_id"]
     if not is_sf_id(opp_id):
         raise ValueError("opportunity_id must be a 15 or 18 character Salesforce Id")
-    sf = get_sf()
+    sf = get_sf_readonly()  # reads only; the full client is obtained solely in `write`
     current = _read_opportunity(sf, opp_id)
     if current is None:
         return {"errors": [f"Opportunity {opp_id} not found"]}
