@@ -38,7 +38,7 @@ pytest
 
 W ".env.example" @'
 ANTHROPIC_API_KEY=
-LANGSMITH_TRACING=true
+LANGSMITH_TRACING=false
 LANGSMITH_API_KEY=
 '@
 

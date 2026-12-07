@@ -117,6 +117,8 @@ def write(state: State) -> dict:
     if state.get("approved") is not True:
         raise RuntimeError("write reached without approval")
     opp_id, proposal = state["opportunity_id"], state["proposal"]
+    if not is_sf_id(opp_id):  # re-validate at the write site; do not trust upstream state
+        raise ValueError("opportunity_id must be a 15 or 18 character Salesforce Id")
     sf = get_sf()
     updates = build_updates(proposal)
     if updates:

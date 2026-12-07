@@ -112,6 +112,13 @@ def test_write_node_refuses_without_approval(env, state):
     assert env.factory_calls == [] and env.writes == []
 
 
+@pytest.mark.parametrize("bad", ["", "abc", OPP + "\n", "006' OR Id != '", None])
+def test_write_node_revalidates_id_even_when_approved(env, bad):
+    with pytest.raises(ValueError):
+        uc3.write({"approved": True, "opportunity_id": bad, "proposal": PROPOSAL})
+    assert env.factory_calls == [] and env.writes == []
+
+
 def test_reads_go_through_select_guard(env):
     _start()
     assert env.queries and all(q.startswith("SELECT") and "LIMIT" in q for q in env.queries)
