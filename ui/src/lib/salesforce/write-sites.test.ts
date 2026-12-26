@@ -14,7 +14,8 @@ function walk(dir: string): string[] {
 }
 
 const files = walk(SRC)
-  .filter((p) => /\.(ts|tsx)$/.test(p) && !/\.test\.ts$/.test(p))
+  // handlers/helpers.ts is test-only scaffolding (Request builders), not app code.
+  .filter((p) => /\.(ts|tsx)$/.test(p) && !/\.test\.ts$/.test(p) && !/handlers[\\/]helpers\.ts$/.test(p))
   .map((p) => ({ path: relative(SRC, p).split(sep).join("/"), text: readFileSync(p, "utf8") }));
 
 const where = (re: RegExp) => files.filter((f) => re.test(f.text)).map((f) => f.path);
@@ -31,9 +32,11 @@ describe("Salesforce write sites", () => {
       ["lib/salesforce/client.ts", "lib/salesforce/upload.ts", "lib/sf-oauth.ts"].sort(),
     );
   });
-  it("route handlers never call the upload without a confirmation field", () => {
-    for (const f of files.filter((x) => x.path.startsWith("app/api/") && x.text.includes("uploadContentVersion"))) {
-      expect(f.text).toMatch(/confirmed/);
-    }
+  it("only the files handler calls the upload, and it requires a confirmation field", () => {
+    const callers = where(/uploadContentVersion\(/).filter((p) => p !== "lib/salesforce/upload.ts");
+    expect(callers).toEqual(["lib/handlers/files.ts"]);
+    const handler = files.find((f) => f.path === "lib/handlers/files.ts")!;
+    expect(handler.text).toMatch(/confirmed/);
+    expect(handler.text).toMatch(/NOT_CONFIRMED/);
   });
 });

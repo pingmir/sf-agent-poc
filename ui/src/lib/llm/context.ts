@@ -1,0 +1,45 @@
+// Field-minimised CRM context for the LLM and the UI. Only whitelisted keys leave this module.
+import type { BatchResult } from "../salesforce/client";
+import type { ContextRecord } from "../schemas";
+
+type Row = Record<string, unknown>;
+
+const rows = (r: BatchResult | undefined): Row[] => {
+  if (!r || r.statusCode !== 200) return [];
+  const records = (r.result as { records?: Row[] } | null)?.records;
+  return Array.isArray(records) ? records : [];
+};
+
+const pick = (row: Row, keys: string[]): Row =>
+  Object.fromEntries(keys.filter((k) => row[k] !== undefined && row[k] !== null).map((k) => [k, row[k]]));
+
+export interface InitContext {
+  opportunities: Row[];
+  leads: Row[];
+  tasks: Row[];
+  quotes: Row[];
+  orders: Row[];
+}
+
+export function compactInit(results: BatchResult[]): InitContext {
+  return {
+    opportunities: rows(results[0]).map((r) =>
+      pick(r, ["Id", "Name", "Amount", "StageName", "CloseDate", "LastActivityDate"]),
+    ),
+    leads: rows(results[1]).map((r) => pick(r, ["Id", "FirstName", "LastName", "Title", "Company", "Status", "Rating"])),
+    tasks: rows(results[2]).map((r) => pick(r, ["Id", "Subject", "Status", "Priority"])),
+    quotes: rows(results[3]).map((r) => pick(r, ["Id", "Name", "Status", "OpportunityId"])),
+    orders: rows(results[4]).map((r) => pick(r, ["Id", "OrderNumber", "Status", "TotalAmount"])),
+  };
+}
+
+export function toContextRecord(object: string, row: Row): ContextRecord {
+  const name = String(row.Name ?? row.OrderNumber ?? row.Id ?? "");
+  const detail = [row.Amount ?? row.TotalAmount ?? row.GrandTotal, row.StageName ?? row.Status, row.Title ?? row.Company]
+    .filter((v) => v !== undefined && v !== null && v !== "")
+    .join(" • ");
+  return { id: String(row.Id), type: object, name, detail };
+}
+
+export const playbooksFrom = (r: BatchResult | undefined) =>
+  rows(r).map((x) => pick(x, ["DeveloperName", "Category__c", "Display_Title__c", "Subtitle__c", "Prompt_Template__c", "Sort_Order__c"]));
