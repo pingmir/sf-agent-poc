@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { createRecord } from "@/lib/create-record";
 import { validateAttachment, type FileLike } from "@/lib/file-validator";
 import { CRM_LOOKUP_DATA, ORDER_ENTITIES, ORDER_PLAYBOOKS, PLAYBOOKS, SF_OBJECT_STORE } from "@/lib/mock-data";
+import { panelsTouchedBy, type Panel } from "@/lib/focus";
 import { applyOrderAction } from "@/lib/order-flow";
 import { isSfId } from "@/lib/salesforce/guards";
 import type { ReasonFrame } from "@/lib/schemas";
@@ -46,6 +47,10 @@ interface WorkspaceState {
   nbsSource: string | null;
   pinnedRecordIds: string[];
   reasoning: boolean;
+  /** True once the current AI run has streamed its first field (until then the card shows a skeleton). */
+  nbsFresh: boolean;
+  /** Panels changed by the last click; the rest are tagged as not updated. */
+  touched: Panel[];
   // order management
   entities: Record<EntityKey, OrderEntity>;
   activeEntityKey: EntityKey;
@@ -105,6 +110,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   nbsSource: null,
   pinnedRecordIds: [],
   reasoning: false,
+  nbsFresh: true,
+  touched: [],
   entities: cloneEntities(),
   activeEntityKey: "acme",
   orderViewMode: "command",
@@ -193,6 +200,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       entities: { ...s.entities, [entity.key]: next },
       activeEntityKey: entity.key,
       showOrderStatus: next.workflow.submitOrder === "done",
+      pinnedRecordIds: [],
+      touched: panelsTouchedBy("run-playbook"),
       nbsSource: `${kind === "sales" ? "Sales Action" : "Order Action"}: ${pb.playbookLabel} • ${entity.accountName}`,
       toast: `Ran "${pb.title}" — updated Next Best Step & Order Management.`,
     }));
@@ -203,7 +212,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       set({ toast: "Enter a prompt before running the AI agent." });
       throw new Error("Enter a prompt before running the AI agent.");
     }
-    set({ reasoning: true });
+    set({ reasoning: true, nbsFresh: false, nbsSource: null, touched: panelsTouchedBy("run-agent") });
   },
 
   applyFrame: (f) => {
@@ -213,12 +222,16 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       return;
     }
     if (f.type === "error") {
-      set({ reasoning: false, toast: f.message });
+      set({ reasoning: false, nbsFresh: true, toast: f.message });
       return;
     }
     // partial or done: merge the validated text fields into the active entity (state and gates stay in code).
     const o = f.object;
-    const e = s.entities[s.activeEntityKey];
+    const e0 = s.entities[s.activeEntityKey];
+    // First field of a new run: drop the previous answer so old and new text never mix.
+    const e: OrderEntity = s.nbsFresh
+      ? e0
+      : { ...e0, nbsHeadline: "", nbsRationale: "", emailDesc: "", callDesc: "", taskDesc: "", confidence: "…", impact: "…", priority: "…", customOmSummary: null };
     const next: OrderEntity = {
       ...e,
       workflow: { ...e.workflow },
@@ -234,6 +247,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     };
     set({
       entities: { ...s.entities, [e.key]: next },
+      nbsFresh: true,
       reasoning: f.type === "partial",
       nbsSource: f.type === "done" ? (s.nbsSource ?? `AI agent • ${e.accountName}`) : s.nbsSource,
     });
@@ -245,6 +259,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       chips: s.chips.includes(chip) ? s.chips : [...s.chips, chip],
       pinnedRecordIds: isSfId(r.id) && !s.pinnedRecordIds.includes(r.id) ? [...s.pinnedRecordIds, r.id].slice(-10) : s.pinnedRecordIds,
       attachModalOpen: false,
+      touched: panelsTouchedBy("pin-record"),
       toast: `Pinned ${chip}.`,
     }));
   },
@@ -256,6 +271,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       activeEntityKey: key,
       showOrderStatus: e.workflow.submitOrder === "done",
       nbsSource: null,
+      touched: panelsTouchedBy("select-deal"),
       entities: { ...s.entities, [key]: { ...e, customOmSummary: null } },
       ...(announce ? { toast: `Loaded Order Management context for ${e.accountName}.` } : {}),
     }));
@@ -268,6 +284,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         prompt ??
         `Analyze open opportunities, recent touchpoints, and Order Management blockers for ${e.accountName}, and recommend the fastest path to close.`,
       chips: [`#${e.accountName.replace(/\s+/g, "")}`, "Order Readiness", "Live CRM"],
+      pinnedRecordIds: [],
       leftView: "home",
     });
     get().selectEntity(key);
@@ -284,6 +301,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       showOrderStatus:
         action === "seeStatus" && !res.blocked ? !s.showOrderStatus : (res.showStatus ?? s.showOrderStatus),
       nbsSource: res.blocked ? s.nbsSource : null,
+      touched: res.blocked ? s.touched : panelsTouchedBy("execute-order"),
       toast: res.toast || s.toast,
     });
   },
@@ -291,6 +309,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   toggleTask: (index) =>
     set((s) => ({
+      touched: panelsTouchedBy("toggle-task"),
       completedTasks: s.completedTasks.includes(index)
         ? s.completedTasks.filter((i) => i !== index)
         : [...s.completedTasks, index],
@@ -305,6 +324,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set((st) => ({
       createdRecords: [out.record, ...st.createdRecords],
       lastCreated: out.record,
+      touched: panelsTouchedBy("create-record"),
       lookupExtras: {
         ...st.lookupExtras,
         [objectType]: [...(st.lookupExtras[objectType] ?? []), out.option],

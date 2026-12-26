@@ -4,7 +4,7 @@ import { CalendarClock, ListTodo, Mail } from "lucide-react";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 
 export function NextBestStepCard() {
-  const { entities, activeEntityKey, nbsSource, showToast } = useWorkspaceStore();
+  const { entities, activeEntityKey, nbsSource, showToast, reasoning, nbsFresh } = useWorkspaceStore();
   const e = entities[activeEntityKey];
   const rationale = e.nbsRationale.replace(/^Why:\s*/i, "");
 
@@ -13,6 +13,26 @@ export function NextBestStepCard() {
     { label: "Schedule Call", desc: e.callDesc, cls: "bg-sr-green hover:bg-[#116a32]", Icon: CalendarClock, toast: "Schedule Call" },
     { label: "Assign Task", desc: e.taskDesc, cls: "bg-sr-purple hover:bg-[#6a2ed4]", Icon: ListTodo, toast: "Assign Task" },
   ];
+
+  if (reasoning && !nbsFresh) {
+    return (
+      <section aria-labelledby="nbs-heading" aria-busy="true" className="rounded-xl border border-slate-200 bg-white p-4">
+        <h2 id="nbs-heading" className="mb-3 text-sm font-semibold text-slate-900">
+          Next Best Step
+        </h2>
+        <div role="status" className="animate-pulse space-y-2">
+          <span className="sr-only">Generating a new recommendation…</span>
+          <div className="h-10 rounded-lg bg-slate-100" />
+          <div className="h-3 w-4/5 rounded bg-slate-100" />
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div className="h-16 rounded-lg bg-slate-100" />
+            <div className="h-16 rounded-lg bg-slate-100" />
+            <div className="h-16 rounded-lg bg-slate-100" />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section aria-labelledby="nbs-heading" className="rounded-xl border border-slate-200 bg-white p-4">
