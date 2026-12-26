@@ -44,6 +44,7 @@ describe("init", () => {
     const body = await res.json();
     expect(res.status).toBe(200);
     expect(body.counts.opportunities).toBe(1);
+    expect(body.atStake).toBe(75000);
     expect(body.plan.focus).toBe(PLAN.focus);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(JSON.parse(((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body) as string).batchRequests).toHaveLength(6);

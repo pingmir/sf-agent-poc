@@ -7,7 +7,7 @@ import type { SfCredentials } from "../salesforce/http";
 
 export interface Deps {
   isDemo: boolean;
-  getCreds: (req: Request) => Promise<(SfCredentials & { userId?: string }) | null>;
+  getCreds: (req: Request) => Promise<(SfCredentials & { userId?: string; name?: string }) | null>;
   model: () => LanguageModel | null;
   cache: () => Cache;
   fetchImpl: typeof fetch;

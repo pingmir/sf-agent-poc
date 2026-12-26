@@ -2,10 +2,12 @@
 
 import { FileText, Paperclip, Play, X } from "lucide-react";
 import { formatBytes } from "@/lib/file-validator";
+import { useRunAgent } from "@/lib/hooks";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 
 export function PromptCard() {
   const s = useWorkspaceStore();
+  const run = useRunAgent();
 
   return (
     <section aria-labelledby="prompt-heading" className="rounded-xl bg-sr-prompt p-4">
@@ -69,11 +71,13 @@ export function PromptCard() {
         </div>
         <button
           type="button"
-          onClick={s.runAgent}
-          className="flex items-center gap-1.5 rounded-md bg-sr-navy px-4 py-2 text-xs font-semibold text-white hover:bg-[#173a5c]"
+          onClick={() => run.mutate()}
+          disabled={run.isPending || s.reasoning}
+          aria-busy={run.isPending || s.reasoning}
+          className="flex items-center gap-1.5 rounded-md bg-sr-navy px-4 py-2 text-xs font-semibold text-white hover:bg-[#173a5c] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Play className="h-3.5 w-3.5" aria-hidden />
-          Run AI Agent
+          {run.isPending || s.reasoning ? "Running…" : "Run AI Agent"}
         </button>
       </div>
     </section>

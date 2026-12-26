@@ -9,18 +9,23 @@ import { LeadsView } from "../workspace/LeadsView";
 import { NextBestStepCard } from "../workspace/NextBestStepCard";
 import { OrderManagementCard } from "../workspace/OrderManagementCard";
 import { PromptCard } from "../workspace/PromptCard";
+import { ApiError } from "@/lib/api-client";
 import { isDemoMode } from "@/lib/config";
+import { useInit } from "@/lib/hooks";
+import { CURRENT_USER } from "@/lib/mock-data";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { TopHeader } from "./TopHeader";
 
 export function AppShell() {
   const leftView = useWorkspaceStore((s) => s.leftView);
   const playbookLabel = useWorkspaceStore((s) => s.playbookLabel);
+  const init = useInit();
+  const signedOut = init.error instanceof ApiError && init.error.status === 401;
 
   return (
     <div className="flex h-screen justify-center bg-slate-200">
       <div className="relative flex h-full w-full max-w-[1400px] flex-col overflow-hidden bg-sr-canvas shadow-xl">
-        <TopHeader activePlaybook={playbookLabel} />
+        <TopHeader activePlaybook={playbookLabel} userName={init.data?.user.name ?? CURRENT_USER} signedOut={signedOut} />
         {isDemoMode && (
           <div className="bg-amber-100 px-4 py-1 text-center text-[11px] text-amber-900">
             Demo Mode: fixture data only. No Salesforce, LLM or network calls.
