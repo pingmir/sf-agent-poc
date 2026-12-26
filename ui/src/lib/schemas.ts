@@ -71,4 +71,8 @@ export interface InitResponse {
   counts: { opportunities: number; leads: number; tasks: number; quotes: number; orders: number };
   /** Sum of open Opportunity Amount, computed in code (not by the model). */
   atStake: number;
+  /** Validated *.salesforce.com origin for Lightning links. Not a secret; the token never leaves the server. */
+  instanceUrl?: string;
+  /** Real records behind Plan Your Day and Related Records (field-minimised). */
+  records: ContextRecord[];
 }

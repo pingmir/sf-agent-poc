@@ -1,10 +1,11 @@
 // GET /api/v1/workspace/init: one user-scoped Composite Batch, then Plan Your Day synthesis.
 import { CURRENT_USER, PLAN_FOCUS, PLAN_PRIORITIES, PLAN_TASKS, PLAN_WATCHLIST } from "../mock-data";
 import { jsonError } from "../api";
-import { compactInit, playbooksFrom } from "../llm/context";
+import { compactInit, groundPlanIds, initRecords, playbooksFrom } from "../llm/context";
 import { generatePlan } from "../llm/gateway";
 import { cached } from "../redis";
 import { createReadonlyClient, playbookRequest, workspaceInitRequests } from "../salesforce/client";
+import { isSalesforceInstanceUrl } from "../salesforce/guards";
 import { SfError } from "../salesforce/http";
 import type { InitResponse, Plan } from "../schemas";
 import type { Deps } from "./deps";
@@ -24,6 +25,7 @@ export async function handleInit(req: Request, deps: Deps): Promise<Response> {
       plan: DEMO_PLAN,
       counts: { opportunities: 5, leads: 4, tasks: 4, quotes: 2, orders: 1 },
       atStake: 222000,
+      records: [],
     };
     return Response.json(body);
   }
@@ -46,6 +48,7 @@ export async function handleInit(req: Request, deps: Deps): Promise<Response> {
       quotes: ctx.quotes.length,
       orders: ctx.orders.length,
     };
+    const records = initRecords(ctx);
     const model = deps.model();
     let plan: Plan | null = null;
     let planError: string | undefined;
@@ -53,13 +56,13 @@ export async function handleInit(req: Request, deps: Deps): Promise<Response> {
       planError = "AI is not configured (GOOGLE_GENERATIVE_AI_API_KEY).";
     } else {
       try {
-        plan = await generatePlan(model, ctx);
+        plan = groundPlanIds(await generatePlan(model, ctx), records);
       } catch {
         planError = "Plan Your Day could not be generated. Showing live CRM counts only.";
       }
     }
     const atStake = ctx.opportunities.reduce((sum, o) => sum + (typeof o.Amount === "number" ? o.Amount : 0), 0);
-    const body: InitResponse = { demo: false, user: { name: creds.name ?? "Salesforce user" }, plan, planError, counts, atStake };
+    const body: InitResponse = { demo: false, user: { name: creds.name ?? "Salesforce user" }, plan, planError, counts, atStake, records, instanceUrl: isSalesforceInstanceUrl(creds.instanceUrl) ? new URL(creds.instanceUrl).origin : undefined };
     return Response.json(body);
   } catch (e) {
     if (e instanceof SfError && e.status === 401) return jsonError(401, "SESSION_EXPIRED", "Salesforce session expired. Sign in again.");

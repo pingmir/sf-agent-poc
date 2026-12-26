@@ -40,12 +40,16 @@ describe("init", () => {
         ],
       }),
     );
-    const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never, model: () => jsonModel(PLAN) }));
+    const planWithIds = { ...PLAN, priorities: [{ title: "Acme quote", detail: "d", recordId: "006gK00001ACME01AA" }, { title: "Ghost", detail: "d", recordId: "006gK00001FAKE01AA" }] };
+    const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never, model: () => jsonModel(planWithIds) }));
     const body = await res.json();
     expect(res.status).toBe(200);
     expect(body.counts.opportunities).toBe(1);
     expect(body.atStake).toBe(75000);
+    expect(body.instanceUrl).toBe("https://acme.my.salesforce.com");
+    expect(body.records).toEqual([{ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "75000 • Closed Won" }]);
     expect(body.plan.focus).toBe(PLAN.focus);
+    expect(body.plan.priorities.map((p: { recordId?: string }) => p.recordId)).toEqual(["006gK00001ACME01AA", undefined]);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(JSON.parse(((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body) as string).batchRequests).toHaveLength(6);
   });

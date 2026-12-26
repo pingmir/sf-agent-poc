@@ -43,3 +43,34 @@ export function toContextRecord(object: string, row: Row): ContextRecord {
 
 export const playbooksFrom = (r: BatchResult | undefined) =>
   rows(r).map((x) => pick(x, ["DeveloperName", "Category__c", "Display_Title__c", "Subtitle__c", "Prompt_Template__c", "Sort_Order__c"]));
+
+const TYPES: [keyof InitContext, string][] = [
+  ["opportunities", "Opportunity"],
+  ["leads", "Lead"],
+  ["quotes", "Quote"],
+  ["orders", "Order"],
+];
+
+/** Records shown in Related Records and used to ground Lightning links. Built in code from Salesforce rows. */
+export function initRecords(ctx: InitContext): ContextRecord[] {
+  return TYPES.flatMap(([key, type]) =>
+    ctx[key].map((r) => {
+      const rec = toContextRecord(type, r);
+      if (type === "Lead") {
+        const name = [r.FirstName, r.LastName].filter(Boolean).join(" ").trim();
+        return { ...rec, name: name || rec.name, detail: [r.Title, r.Company].filter(Boolean).join(" • ") };
+      }
+      return rec;
+    }),
+  );
+}
+
+/** The model may only link to records Salesforce actually returned; any other Id is dropped. */
+export function groundPlanIds<P extends { priorities: { recordId?: string }[]; watchlist: { recordId?: string }[] }>(
+  plan: P,
+  records: ContextRecord[],
+): P {
+  const known = new Set(records.map((r) => r.id));
+  const keep = <T extends { recordId?: string }>(x: T): T => (x.recordId && known.has(x.recordId) ? x : { ...x, recordId: undefined });
+  return { ...plan, priorities: plan.priorities.map(keep), watchlist: plan.watchlist.map(keep) };
+}

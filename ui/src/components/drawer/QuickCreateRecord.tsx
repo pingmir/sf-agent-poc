@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { isDemoMode } from "@/lib/config";
 import { SF_CREATE_SCHEMAS, SF_OBJECT_STORE } from "@/lib/mock-data";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { SfLink } from "../ui/SfLink";
@@ -15,6 +16,20 @@ export function QuickCreateRecord() {
   const [error, setError] = useState<string | null>(null);
   const [formKey, setFormKey] = useState(0);
   const schema = SF_CREATE_SCHEMAS[objectType];
+
+  if (!isDemoMode) {
+    return (
+      <section aria-labelledby="qc-heading" className="rounded-xl bg-sr-create p-3">
+        <h3 id="qc-heading" className="text-xs font-semibold text-slate-900">
+          Create Record
+        </h3>
+        <p className="mt-1 text-[11px] text-slate-600">
+          Creating Salesforce records from the console is not enabled yet. It needs an approval step before any write.
+          Create records in Salesforce for now.
+        </p>
+      </section>
+    );
+  }
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
