@@ -69,4 +69,6 @@ export interface InitResponse {
   plan: Plan | null;
   planError?: string;
   counts: { opportunities: number; leads: number; tasks: number; quotes: number; orders: number };
+  /** Sum of open Opportunity Amount, computed in code (not by the model). */
+  atStake: number;
 }

@@ -29,7 +29,12 @@ describe("Salesforce write sites", () => {
   });
   it("POST to Salesforce is limited to the read-only client, the upload and the token endpoint", () => {
     expect(where(/method:\s*["']POST["']/).sort()).toEqual(
-      ["lib/salesforce/client.ts", "lib/salesforce/upload.ts", "lib/sf-oauth.ts"].sort(),
+      [
+        "lib/api-client.ts", // browser -> our own BFF routes, never Salesforce
+        "lib/salesforce/client.ts",
+        "lib/salesforce/upload.ts",
+        "lib/sf-oauth.ts",
+      ].sort(),
     );
   });
   it("only the files handler calls the upload, and it requires a confirmation field", () => {

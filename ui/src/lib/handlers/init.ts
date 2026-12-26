@@ -23,6 +23,7 @@ export async function handleInit(req: Request, deps: Deps): Promise<Response> {
       user: { name: CURRENT_USER },
       plan: DEMO_PLAN,
       counts: { opportunities: 5, leads: 4, tasks: 4, quotes: 2, orders: 1 },
+      atStake: 222000,
     };
     return Response.json(body);
   }
@@ -57,7 +58,8 @@ export async function handleInit(req: Request, deps: Deps): Promise<Response> {
         planError = "Plan Your Day could not be generated. Showing live CRM counts only.";
       }
     }
-    const body: InitResponse = { demo: false, user: { name: "Salesforce user" }, plan, planError, counts };
+    const atStake = ctx.opportunities.reduce((sum, o) => sum + (typeof o.Amount === "number" ? o.Amount : 0), 0);
+    const body: InitResponse = { demo: false, user: { name: creds.name ?? "Salesforce user" }, plan, planError, counts, atStake };
     return Response.json(body);
   } catch (e) {
     if (e instanceof SfError && e.status === 401) return jsonError(401, "SESSION_EXPIRED", "Salesforce session expired. Sign in again.");
