@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactInit, groundPlanIds, initRecords } from "./context";
+import { batchFailures, compactInit, groundPlanIds, initRecords } from "./context";
 
 const rows = (records: Record<string, unknown>[]) => ({ statusCode: 200, result: { records } });
 
@@ -31,5 +31,15 @@ describe("groundPlanIds", () => {
     const out = groundPlanIds(plan, records);
     expect(out.priorities.map((p) => p.recordId)).toEqual(["006gK00001ACME01AA", undefined, undefined]);
     expect(out.watchlist[0].recordId).toBeUndefined();
+  });
+});
+
+describe("batchFailures", () => {
+  it("reports status and errorCode only", () => {
+    const f = batchFailures(
+      [{ statusCode: 200, result: { records: [] } }, { statusCode: 400, result: [{ errorCode: "MALFORMED_QUERY", message: "secret text" }] }, undefined as never],
+      ["a", "b", "c"],
+    );
+    expect(f).toEqual([{ label: "b", status: 400, errorCode: "MALFORMED_QUERY" }, { label: "c", status: 0, errorCode: "UNKNOWN" }]);
   });
 });

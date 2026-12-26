@@ -10,6 +10,24 @@ const rows = (r: BatchResult | undefined): Row[] => {
   return Array.isArray(records) ? records : [];
 };
 
+export interface BatchFailure {
+  label: string;
+  status: number;
+  errorCode: string;
+}
+
+/** Sub-requests that did not return 200, with Salesforce's error code (never the query text or row data). */
+export function batchFailures(results: BatchResult[], labels: string[]): BatchFailure[] {
+  const out: BatchFailure[] = [];
+  labels.forEach((label, i) => {
+    const r = results[i];
+    if (r && r.statusCode === 200) return;
+    const first = Array.isArray(r?.result) ? (r.result as { errorCode?: unknown }[])[0] : undefined;
+    out.push({ label, status: r?.statusCode ?? 0, errorCode: typeof first?.errorCode === "string" ? first.errorCode : "UNKNOWN" });
+  });
+  return out;
+}
+
 const pick = (row: Row, keys: string[]): Row =>
   Object.fromEntries(keys.filter((k) => row[k] !== undefined && row[k] !== null).map((k) => [k, row[k]]));
 

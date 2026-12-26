@@ -2,7 +2,7 @@
 import { CURRENT_USER, PLAN_FOCUS, PLAN_PRIORITIES, PLAN_TASKS, PLAN_WATCHLIST } from "../mock-data";
 import { jsonError } from "../api";
 import { diagnoseLlmError } from "../llm/diagnose";
-import { compactInit, groundPlanIds, initRecords, playbooksFrom } from "../llm/context";
+import { batchFailures, compactInit, groundPlanIds, initRecords, playbooksFrom } from "../llm/context";
 import { generatePlan } from "../llm/gateway";
 import { cached } from "../redis";
 import { createReadonlyClient, playbookRequest, workspaceInitRequests } from "../salesforce/client";
@@ -40,6 +40,8 @@ export async function handleInit(req: Request, deps: Deps): Promise<Response> {
     // 5 user-scoped reads + the optional playbook definitions (cached for 10 minutes).
     const results = await sf.compositeBatch([...workspaceInitRequests(creds.userId), playbookRequest()]);
     const ctx = compactInit(results.slice(0, 5));
+    const failures = batchFailures(results, ["opportunities", "leads", "tasks", "quotes", "orders"]);
+    for (const f of failures) console.error(`[sf] ${f.label} query failed status=${f.status} errorCode=${f.errorCode}`);
     await cached(deps.cache(), "playbooks", 600, async () => playbooksFrom(results[5]));
 
     const counts = {
@@ -53,7 +55,9 @@ export async function handleInit(req: Request, deps: Deps): Promise<Response> {
     const model = deps.model();
     let plan: Plan | null = null;
     let planError: string | undefined;
-    if (!model) {
+    if (failures.length > 0) {
+      planError = `Salesforce rejected ${failures.length} query(ies): ${failures.map((f) => `${f.label} ${f.errorCode}`).join(", ")}.`;
+    } else if (!model) {
       planError = "AI is not configured (GOOGLE_GENERATIVE_AI_API_KEY).";
     } else {
       try {
