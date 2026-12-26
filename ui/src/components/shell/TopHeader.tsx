@@ -1,0 +1,38 @@
+import { Bell, Rocket } from "lucide-react";
+import { CURRENT_USER, ORG_BADGE } from "@/lib/mock-data";
+
+export function TopHeader({ activePlaybook }: { activePlaybook: string }) {
+  return (
+    <header className="flex h-12 shrink-0 items-center justify-between bg-sr-navy px-4 text-white">
+      <div className="flex min-w-0 items-center gap-4">
+        <div className="flex items-center gap-2 font-semibold">
+          <Rocket className="h-4 w-4 text-emerald-300" aria-hidden />
+          Sales Rocket
+        </div>
+        <nav aria-label="Breadcrumb" className="hidden truncate text-xs text-slate-300 md:block">
+          Agent Console <span className="mx-1 text-slate-500">&gt;</span> Playbooks{" "}
+          <span className="mx-1 text-slate-500">&gt;</span>
+          <span className="font-medium text-white">{activePlaybook}</span>
+        </nav>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="hidden items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] sm:flex">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
+          {ORG_BADGE}
+        </span>
+        <button type="button" aria-label="Notifications" className="rounded p-1.5 hover:bg-white/10">
+          <Bell className="h-4 w-4" aria-hidden />
+        </button>
+        <div className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-sr-sage text-[11px] font-semibold"
+          >
+            AM
+          </span>
+          <span className="hidden text-xs sm:block">{CURRENT_USER}</span>
+        </div>
+      </div>
+    </header>
+  );
+}
