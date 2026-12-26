@@ -78,7 +78,7 @@ export const DEMO_SESSION = {
 };
 
 /** Credentials for server-side Salesforce calls, or null when not signed in. Never sent to the browser. */
-export async function getSfCredentials(req: Request): Promise<(SfCredentials & { userId?: string }) | null> {
+export async function getSfCredentials(req: Request): Promise<(SfCredentials & { userId?: string; name?: string }) | null> {
   if (isDemoMode) return null;
   const secure = new URL(req.url).protocol === "https:";
   const salt = `${secure ? "__Secure-" : ""}authjs.session-token`;
@@ -89,5 +89,5 @@ export async function getSfCredentials(req: Request): Promise<(SfCredentials & {
     salt,
   })) as JWT | null;
   if (!token?.accessToken || !token.instanceUrl || token.error) return null;
-  return { accessToken: token.accessToken, instanceUrl: token.instanceUrl, userId: token.sfUserId };
+  return { accessToken: token.accessToken, instanceUrl: token.instanceUrl, userId: token.sfUserId, name: typeof token.name === "string" ? token.name : undefined };
 }

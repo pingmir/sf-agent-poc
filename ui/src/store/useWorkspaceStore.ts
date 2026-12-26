@@ -5,6 +5,8 @@ import { createRecord } from "@/lib/create-record";
 import { validateAttachment, type FileLike } from "@/lib/file-validator";
 import { CRM_LOOKUP_DATA, ORDER_ENTITIES, ORDER_PLAYBOOKS, PLAYBOOKS, SF_OBJECT_STORE } from "@/lib/mock-data";
 import { applyOrderAction } from "@/lib/order-flow";
+import { isSfId } from "@/lib/salesforce/guards";
+import type { ReasonFrame } from "@/lib/schemas";
 import type {
   AttachedFile,
   CreatedRecord,
@@ -42,6 +44,8 @@ interface WorkspaceState {
   activeOrderPlaybookId: number | null;
   playbookLabel: string;
   nbsSource: string | null;
+  pinnedRecordIds: string[];
+  reasoning: boolean;
   // order management
   entities: Record<EntityKey, OrderEntity>;
   activeEntityKey: EntityKey;
@@ -70,7 +74,9 @@ interface WorkspaceState {
   attachFile: (file: FileLike) => string | null;
   removeFile: (name: string) => void;
   runPlaybook: (kind: "sales" | "order", id: number) => void;
-  runAgent: () => void;
+  beginReasoning: () => void;
+  applyFrame: (f: ReasonFrame) => void;
+  pinRecord: (r: { id: string; type: string; name: string }) => void;
   selectEntity: (key: EntityKey, announce?: boolean) => void;
   loadDealIntoPrompt: (key: EntityKey, prompt?: string) => void;
   setOrderViewMode: (m: OrderViewMode) => void;
@@ -97,6 +103,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   activeOrderPlaybookId: null,
   playbookLabel: PLAYBOOKS[0].playbookLabel,
   nbsSource: null,
+  pinnedRecordIds: [],
+  reasoning: false,
   entities: cloneEntities(),
   activeEntityKey: "acme",
   orderViewMode: "command",
@@ -190,17 +198,55 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }));
   },
 
-  runAgent: () => {
-    const s = get();
-    if (!s.prompt.trim()) {
+  beginReasoning: () => {
+    if (!get().prompt.trim()) {
       set({ toast: "Enter a prompt before running the AI agent." });
+      throw new Error("Enter a prompt before running the AI agent.");
+    }
+    set({ reasoning: true });
+  },
+
+  applyFrame: (f) => {
+    const s = get();
+    if (f.type === "context") {
+      set({ nbsSource: f.records.length ? `Grounded in ${f.records.length} live CRM record${f.records.length === 1 ? "" : "s"}` : s.nbsSource });
       return;
     }
+    if (f.type === "error") {
+      set({ reasoning: false, toast: f.message });
+      return;
+    }
+    // partial or done: merge the validated text fields into the active entity (state and gates stay in code).
+    const o = f.object;
     const e = s.entities[s.activeEntityKey];
+    const next: OrderEntity = {
+      ...e,
+      workflow: { ...e.workflow },
+      nbsHeadline: o.nbsHeadline ?? e.nbsHeadline,
+      nbsRationale: o.nbsRationale ?? e.nbsRationale,
+      emailDesc: o.emailDesc ?? e.emailDesc,
+      callDesc: o.callDesc ?? e.callDesc,
+      taskDesc: o.taskDesc ?? e.taskDesc,
+      confidence: o.confidence ?? e.confidence,
+      impact: o.impact ?? e.impact,
+      priority: o.priority ?? e.priority,
+      customOmSummary: o.omSummary ?? e.customOmSummary,
+    };
     set({
-      nbsSource: `Demo agent run • ${e.accountName}`,
-      toast: "Demo Mode: showing fixture reasoning. No LLM or Salesforce call was made.",
+      entities: { ...s.entities, [e.key]: next },
+      reasoning: f.type === "partial",
+      nbsSource: f.type === "done" ? (s.nbsSource ?? `AI agent • ${e.accountName}`) : s.nbsSource,
     });
+  },
+
+  pinRecord: (r) => {
+    const chip = `${r.type}: ${r.name}`;
+    set((s) => ({
+      chips: s.chips.includes(chip) ? s.chips : [...s.chips, chip],
+      pinnedRecordIds: isSfId(r.id) && !s.pinnedRecordIds.includes(r.id) ? [...s.pinnedRecordIds, r.id].slice(-10) : s.pinnedRecordIds,
+      attachModalOpen: false,
+      toast: `Pinned ${chip}.`,
+    }));
   },
 
   selectEntity: (key, announce = true) => {

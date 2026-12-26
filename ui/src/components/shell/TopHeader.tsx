@@ -1,5 +1,5 @@
 import { Bell, Rocket } from "lucide-react";
-import { CURRENT_USER, ORG_BADGE } from "@/lib/mock-data";
+import { ORG_BADGE } from "@/lib/mock-data";
 
 const initials = (name: string) =>
   name
@@ -9,7 +9,15 @@ const initials = (name: string) =>
     .slice(0, 2)
     .toUpperCase();
 
-export function TopHeader({ activePlaybook }: { activePlaybook: string }) {
+export function TopHeader({
+  activePlaybook,
+  userName,
+  signedOut = false,
+}: {
+  activePlaybook: string;
+  userName: string;
+  signedOut?: boolean;
+}) {
   return (
     <header className="flex h-12 shrink-0 items-center justify-between bg-sr-navy px-4 text-white">
       <div className="flex min-w-0 items-center gap-4">
@@ -36,9 +44,16 @@ export function TopHeader({ activePlaybook }: { activePlaybook: string }) {
             aria-hidden
             className="flex h-7 w-7 items-center justify-center rounded-full bg-sr-sage text-[11px] font-semibold"
           >
-            {initials(CURRENT_USER)}
+            {initials(userName)}
           </span>
-          <span className="hidden text-xs sm:block">{CURRENT_USER}</span>
+          {signedOut ? (
+            /* eslint-disable-next-line @next/next/no-html-link-for-pages -- Auth.js endpoint needs a full-page navigation */
+            <a href="/api/auth/signin?callbackUrl=/" className="rounded bg-white/10 px-2 py-1 text-xs hover:bg-white/20">
+              Sign in with Salesforce
+            </a>
+          ) : (
+            <span className="hidden text-xs sm:block">{userName}</span>
+          )}
         </div>
       </div>
     </header>

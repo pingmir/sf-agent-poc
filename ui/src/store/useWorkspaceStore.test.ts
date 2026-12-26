@@ -51,3 +51,34 @@ describe("workspace store", () => {
     expect(s().entities.acme).toBe(before);
   });
 });
+
+describe("live reasoning frames", () => {
+  it("merges partial then final text fields into the active entity without touching gates", () => {
+    const before = s().entities.acme;
+    s().applyFrame({ type: "partial", object: { nbsHeadline: "Draft…" } });
+    expect(s().entities.acme.nbsHeadline).toBe("Draft…");
+    expect(s().reasoning).toBe(true);
+    s().applyFrame({ type: "done", object: { nbsHeadline: "Final", omSummary: "Quote next.", confidence: "90%" } as never });
+    expect(s().entities.acme.nbsHeadline).toBe("Final");
+    expect(s().entities.acme.customOmSummary).toBe("Quote next.");
+    expect(s().entities.acme.workflow).toEqual(before.workflow);
+    expect(s().reasoning).toBe(false);
+  });
+  it("shows server errors as a toast and stops the spinner", () => {
+    useWorkspaceStore.setState({ reasoning: true });
+    s().applyFrame({ type: "error", code: "STREAM_FAILED", message: "The AI response failed." });
+    expect(s().reasoning).toBe(false);
+    expect(s().toast).toBe("The AI response failed.");
+  });
+  it("refuses to start with an empty prompt", () => {
+    s().setPrompt("   ");
+    expect(() => s().beginReasoning()).toThrow();
+    expect(s().reasoning).toBe(false);
+  });
+  it("tracks only valid Salesforce Ids for grounding", () => {
+    s().pinRecord({ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme" });
+    s().pinRecord({ id: "Opportunity: Demo", type: "Opportunity", name: "Demo" });
+    expect(s().pinnedRecordIds).toEqual(["006gK00001ACME01AA"]);
+    expect(s().chips).toContain("Opportunity: Demo");
+  });
+});
