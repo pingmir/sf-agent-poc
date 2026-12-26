@@ -1,0 +1,112 @@
+// Read-only Salesforce REST client (API v62.0). Mirrors get_sf_readonly() in src/sf_client.py:
+// it can run queries, Composite Batch (GET sub-requests only) and Parameterized Search.
+// The single write, ContentVersion upload, lives in ./upload.ts behind an explicit confirmation.
+import { SF_API_VERSION } from "../env";
+import {
+  SEARCHABLE_OBJECTS,
+  cleanSearchTerm,
+  escapeSoslTerm,
+  isSfId,
+  type SearchableObject,
+} from "./guards";
+import { sfFetch, type SfCredentials } from "./http";
+
+export type { SfCredentials } from "./http";
+export { SfError } from "./http";
+
+export const MAX_BATCH = 25;
+
+export interface BatchRequest {
+  method: "GET";
+  url: string;
+}
+export interface BatchResult {
+  statusCode: number;
+  result: unknown;
+}
+
+export function buildBatchBody(requests: BatchRequest[]) {
+  if (requests.length === 0 || requests.length > MAX_BATCH) {
+    throw new Error(`Composite Batch takes 1 to ${MAX_BATCH} sub-requests.`);
+  }
+  for (const r of requests) {
+    if (r.method !== "GET") throw new Error("Composite Batch is read-only: GET sub-requests only.");
+    if (!r.url.startsWith(`${SF_API_VERSION}/`)) throw new Error("Sub-request URL must be versioned and relative.");
+  }
+  return { haltOnError: false, batchRequests: requests };
+}
+
+export interface SearchHit {
+  id: string;
+  type: SearchableObject;
+  name: string;
+}
+
+export function buildSearchBody(rawTerm: unknown, objects: readonly string[] = SEARCHABLE_OBJECTS, limit = 20) {
+  const term = cleanSearchTerm(rawTerm);
+  if (!term) throw new Error("Search term must be 2 to 100 characters.");
+  const names = objects.filter((o): o is SearchableObject => (SEARCHABLE_OBJECTS as readonly string[]).includes(o));
+  if (names.length === 0) throw new Error("No searchable objects selected.");
+  return {
+    q: escapeSoslTerm(term),
+    fields: ["Id", "Name"],
+    sobjects: names.map((name) => ({ name, fields: ["Id", "Name"], limit: 5 })),
+    in: "ALL",
+    overallLimit: Math.min(limit, 20),
+  };
+}
+
+export function createReadonlyClient(creds: SfCredentials, fetchImpl: typeof fetch = fetch) {
+  return {
+    async compositeBatch(requests: BatchRequest[]): Promise<BatchResult[]> {
+      const data = (await sfFetch(creds, "/composite/batch", { method: "POST", body: buildBatchBody(requests) }, fetchImpl)) as {
+        results?: BatchResult[];
+      };
+      return data.results ?? [];
+    },
+
+    async search(term: unknown, objects?: readonly string[]): Promise<SearchHit[]> {
+      const data = (await sfFetch(
+        creds,
+        "/parameterizedSearch",
+        { method: "POST", body: buildSearchBody(term, objects) },
+        fetchImpl,
+      )) as { searchRecords?: { Id: string; Name?: string; attributes: { type: string } }[] };
+      return (data.searchRecords ?? [])
+        .filter((r) => isSfId(r.Id))
+        .map((r) => ({ id: r.Id, type: r.attributes.type as SearchableObject, name: r.Name ?? r.Id }));
+    },
+  };
+}
+
+export type ReadonlySf = ReturnType<typeof createReadonlyClient>;
+
+/** Builds the sub-request that runs one SOQL query. The caller supplies a vetted template. */
+export function queryRequest(soql: string): BatchRequest {
+  return { method: "GET", url: `${SF_API_VERSION}/query?q=${encodeURIComponent(soql)}` };
+}
+
+// WITH USER_MODE on SOQL follows the PRD. The REST API also enforces the OAuth user's own access.
+const UM = " WITH USER_MODE";
+
+/** User-scoped Plan Your Day reads. userId is validated, never interpolated unchecked. */
+export function workspaceInitRequests(userId: string): BatchRequest[] {
+  if (!isSfId(userId)) throw new Error("Invalid user Id.");
+  return [
+    queryRequest(
+      `SELECT Id, Name, AccountId, Account.Name, Amount, StageName, CloseDate, LastActivityDate FROM Opportunity WHERE OwnerId = '${userId}' AND IsClosed = false AND Amount > 0${UM} ORDER BY Amount DESC LIMIT 50`,
+    ),
+    queryRequest(
+      `SELECT Id, FirstName, LastName, Title, Company, Status, Rating FROM Lead WHERE OwnerId = '${userId}' AND IsConverted = false${UM} ORDER BY CreatedDate DESC LIMIT 20`,
+    ),
+    queryRequest(
+      `SELECT Id, Subject, WhatId, Status, Priority, ActivityDate FROM Task WHERE OwnerId = '${userId}' AND IsClosed = false${UM} ORDER BY ActivityDate LIMIT 20`,
+    ),
+    queryRequest(
+      `SELECT Id, Name, OpportunityId, Status FROM Quote WHERE Opportunity.OwnerId = '${userId}'${UM} ORDER BY LastModifiedDate DESC LIMIT 20`,
+    ),
+    queryRequest(
+      `SELECT Id, OrderNumber, AccountId, Status, TotalAmount FROM Order WHERE OwnerId = '${userId}'${UM} ORDER BY LastModifiedDate DESC LIMIT 20`,
+    ),
+  ];
+}

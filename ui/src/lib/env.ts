@@ -1,0 +1,31 @@
+// Server-side environment access. Messages name missing variables, never print values.
+import { z } from "zod";
+
+const schema = z.object({
+  AUTH_SECRET: z.string().min(16),
+  AUTH_SALESFORCE_ID: z.string().min(1),
+  AUTH_SALESFORCE_SECRET: z.string().min(1),
+  /** Login host: login.salesforce.com, test.salesforce.com or a My Domain URL. */
+  AUTH_SALESFORCE_ISSUER: z.string().url().default("https://login.salesforce.com"),
+  GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
+  UPSTASH_REDIS_REST_URL: z.string().url().optional(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
+});
+
+export type ServerEnv = z.infer<typeof schema>;
+
+export class MissingEnvError extends Error {
+  constructor(public readonly names: string[]) {
+    super(`Missing or invalid environment variables: ${names.join(", ")}`);
+  }
+}
+
+export function serverEnv(source: Record<string, string | undefined> = process.env): ServerEnv {
+  const parsed = schema.safeParse(source);
+  if (!parsed.success) {
+    throw new MissingEnvError([...new Set(parsed.error.issues.map((i) => String(i.path[0])))]);
+  }
+  return parsed.data;
+}
+
+export const SF_API_VERSION = "v62.0";
