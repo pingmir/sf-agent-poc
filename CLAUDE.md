@@ -19,3 +19,8 @@ Read paths use `get_sf_readonly()`; the write-capable `get_sf()` is only for a w
 - Add or update pytest tests for every rule or guard. Run pytest before proposing a commit.
 - Technical, dense explanations. Cite file:line.
 - Visual docs: docs/images/. Update the images when a use case changes.
+## UI (ui/, Next.js 16, Sales Rocket)
+- Demo Mode is the default (`NEXT_PUBLIC_DEMO_MODE` != "false", see `ui/src/lib/config.ts`): typed fixtures in `ui/src/lib/mock-data.ts`, no network, no Salesforce, no LLM calls.
+- Business rules (order gates, file limits, record validation) live in `ui/src/lib/*.ts` as pure functions with vitest tests. Components only render.
+- UI state lives in `ui/src/store/useWorkspaceStore.ts` (Zustand). Never read or commit `ui/.env.local`.
+- Verify before proposing a commit: `pnpm --dir ui exec tsc --noEmit && pnpm --dir ui lint && pnpm --dir ui test && pnpm --dir ui build`.

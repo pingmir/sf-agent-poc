@@ -1,0 +1,286 @@
+"use client";
+
+import { create } from "zustand";
+import { createRecord } from "@/lib/create-record";
+import { validateAttachment, type FileLike } from "@/lib/file-validator";
+import { CRM_LOOKUP_DATA, ORDER_ENTITIES, ORDER_PLAYBOOKS, PLAYBOOKS, SF_OBJECT_STORE } from "@/lib/mock-data";
+import { applyOrderAction } from "@/lib/order-flow";
+import type {
+  AttachedFile,
+  CreatedRecord,
+  CrmLookupItem,
+  EntityKey,
+  LeftView,
+  OrderEntity,
+  OrderViewMode,
+  Playbook,
+  RailTab,
+  StoreOption,
+  WorkflowKey,
+} from "@/lib/types";
+
+const cloneEntities = (): Record<EntityKey, OrderEntity> =>
+  Object.fromEntries(
+    Object.entries(ORDER_ENTITIES).map(([k, v]) => [k, { ...v, workflow: { ...v.workflow } }]),
+  ) as Record<EntityKey, OrderEntity>;
+
+const DEFAULT_CHIPS = PLAYBOOKS[0].chips;
+
+interface WorkspaceState {
+  // layout
+  railTab: Exclude<RailTab, "home">;
+  leftView: LeftView;
+  drawerCollapsed: boolean;
+  drawerDocked: boolean;
+  // prompt
+  prompt: string;
+  chips: string[];
+  includeSfData: boolean;
+  attachedFiles: AttachedFile[];
+  attachModalOpen: boolean;
+  activePlaybookId: number | null;
+  activeOrderPlaybookId: number | null;
+  playbookLabel: string;
+  nbsSource: string | null;
+  // order management
+  entities: Record<EntityKey, OrderEntity>;
+  activeEntityKey: EntityKey;
+  orderViewMode: OrderViewMode;
+  showOrderStatus: boolean;
+  // plan your day
+  completedTasks: number[];
+  // salesforce drawer
+  createdRecords: CreatedRecord[];
+  lookupExtras: Record<string, StoreOption[]>;
+  lastCreated: CreatedRecord | null;
+  // feedback
+  toast: string | null;
+
+  selectRailTab: (tab: RailTab) => void;
+  toggleCollapse: () => void;
+  toggleDock: () => void;
+  navigateHome: () => void;
+  openView: (view: Exclude<LeftView, "home">) => void;
+  setPrompt: (v: string) => void;
+  setIncludeSfData: (v: boolean) => void;
+  removeChip: (chip: string) => void;
+  openAttachModal: () => void;
+  closeAttachModal: () => void;
+  pinLookup: (item: CrmLookupItem) => void;
+  attachFile: (file: FileLike) => string | null;
+  removeFile: (name: string) => void;
+  runPlaybook: (kind: "sales" | "order", id: number) => void;
+  runAgent: () => void;
+  selectEntity: (key: EntityKey, announce?: boolean) => void;
+  loadDealIntoPrompt: (key: EntityKey, prompt?: string) => void;
+  setOrderViewMode: (m: OrderViewMode) => void;
+  executeOrder: (action: WorkflowKey) => void;
+  hideOrderStatus: () => void;
+  toggleTask: (index: number) => void;
+  createSfRecord: (objectType: string, values: Record<string, string>) => string | null;
+  dismissCreated: () => void;
+  showToast: (msg: string) => void;
+  clearToast: () => void;
+}
+
+export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
+  railTab: "plan",
+  leftView: "home",
+  drawerCollapsed: false,
+  drawerDocked: true,
+  prompt: PLAYBOOKS[0].prompt,
+  chips: [...DEFAULT_CHIPS],
+  includeSfData: true,
+  attachedFiles: [],
+  attachModalOpen: false,
+  activePlaybookId: PLAYBOOKS[0].id,
+  activeOrderPlaybookId: null,
+  playbookLabel: PLAYBOOKS[0].playbookLabel,
+  nbsSource: null,
+  entities: cloneEntities(),
+  activeEntityKey: "acme",
+  orderViewMode: "command",
+  showOrderStatus: false,
+  completedTasks: [],
+  createdRecords: [],
+  lookupExtras: {},
+  lastCreated: null,
+  toast: null,
+
+  selectRailTab: (tab) => {
+    if (tab === "home") {
+      set({ leftView: "home" });
+      return;
+    }
+    const s = get();
+    if (s.drawerCollapsed) set({ drawerCollapsed: false, railTab: tab });
+    else if (s.railTab === tab) set({ drawerCollapsed: true });
+    else set({ railTab: tab });
+  },
+  toggleCollapse: () => set((s) => ({ drawerCollapsed: !s.drawerCollapsed })),
+  toggleDock: () => {
+    const docked = !get().drawerDocked;
+    set({
+      drawerDocked: docked,
+      toast: docked ? "Right panel docked side-by-side." : "Right panel undocked as floating overlay.",
+    });
+  },
+  navigateHome: () => set({ leftView: "home" }),
+  openView: (view) => set({ leftView: view }),
+  setPrompt: (prompt) => set({ prompt }),
+  setIncludeSfData: (includeSfData) => set({ includeSfData }),
+  removeChip: (chip) => set((s) => ({ chips: s.chips.filter((c) => c !== chip) })),
+  openAttachModal: () => set({ attachModalOpen: true }),
+  closeAttachModal: () => set({ attachModalOpen: false }),
+
+  pinLookup: (item) => {
+    set((s) => ({ chips: s.chips.includes(item.chip) ? s.chips : [...s.chips, item.chip], attachModalOpen: false }));
+    if (item.entityKey) {
+      get().selectEntity(item.entityKey, false);
+      get().showToast(`Pinned ${item.chip} — Order Management and Related Records synced.`);
+    } else {
+      get().showToast(`Pinned ${item.chip}.`);
+    }
+  },
+
+  attachFile: (file) => {
+    const check = validateAttachment(file);
+    if (!check.ok) return check.error;
+    set((s) => ({
+      attachedFiles: s.attachedFiles.some((f) => f.name === file.name)
+        ? s.attachedFiles
+        : [...s.attachedFiles, { name: file.name, size: file.size }],
+    }));
+    get().showToast(`Attached ${file.name}.`);
+    return null;
+  },
+  removeFile: (name) => set((s) => ({ attachedFiles: s.attachedFiles.filter((f) => f.name !== name) })),
+
+  runPlaybook: (kind, id) => {
+    const list = kind === "sales" ? PLAYBOOKS : ORDER_PLAYBOOKS;
+    const pb: Playbook | undefined = list.find((p) => p.id === id);
+    if (!pb) return;
+    const entity = get().entities[pb.targetEntityKey];
+    const r = pb.reasoned;
+    const next: OrderEntity = {
+      ...entity,
+      workflow: { ...entity.workflow },
+      nbsHeadline: r.nbsHeadline,
+      nbsRationale: r.nbsRationale,
+      emailDesc: r.emailDesc,
+      callDesc: r.callDesc,
+      taskDesc: r.taskDesc,
+      confidence: r.confidence,
+      impact: r.impact,
+      priority: r.priority,
+      customOmSummary: r.omSummary,
+    };
+    set((s) => ({
+      activePlaybookId: kind === "sales" ? id : null,
+      activeOrderPlaybookId: kind === "order" ? id : null,
+      prompt: pb.prompt,
+      chips: [...pb.chips],
+      playbookLabel: pb.playbookLabel,
+      leftView: "home",
+      entities: { ...s.entities, [entity.key]: next },
+      activeEntityKey: entity.key,
+      showOrderStatus: next.workflow.submitOrder === "done",
+      nbsSource: `${kind === "sales" ? "Sales Action" : "Order Action"}: ${pb.playbookLabel} • ${entity.accountName}`,
+      toast: `Ran "${pb.title}" — updated Next Best Step & Order Management.`,
+    }));
+  },
+
+  runAgent: () => {
+    const s = get();
+    if (!s.prompt.trim()) {
+      set({ toast: "Enter a prompt before running the AI agent." });
+      return;
+    }
+    const e = s.entities[s.activeEntityKey];
+    set({
+      nbsSource: `Demo agent run • ${e.accountName}`,
+      toast: "Demo Mode: showing fixture reasoning. No LLM or Salesforce call was made.",
+    });
+  },
+
+  selectEntity: (key, announce = true) => {
+    const e = get().entities[key];
+    if (!e) return;
+    set((s) => ({
+      activeEntityKey: key,
+      showOrderStatus: e.workflow.submitOrder === "done",
+      nbsSource: null,
+      entities: { ...s.entities, [key]: { ...e, customOmSummary: null } },
+      ...(announce ? { toast: `Loaded Order Management context for ${e.accountName}.` } : {}),
+    }));
+  },
+
+  loadDealIntoPrompt: (key, prompt) => {
+    const e = get().entities[key];
+    set({
+      prompt:
+        prompt ??
+        `Analyze open opportunities, recent touchpoints, and Order Management blockers for ${e.accountName}, and recommend the fastest path to close.`,
+      chips: [`#${e.accountName.replace(/\s+/g, "")}`, "Order Readiness", "Live CRM"],
+      leftView: "home",
+    });
+    get().selectEntity(key);
+  },
+
+  setOrderViewMode: (orderViewMode) => set({ orderViewMode }),
+
+  executeOrder: (action) => {
+    const s = get();
+    const entity = s.entities[s.activeEntityKey];
+    const res = applyOrderAction(entity, action);
+    set({
+      entities: { ...s.entities, [entity.key]: res.entity },
+      showOrderStatus:
+        action === "seeStatus" && !res.blocked ? !s.showOrderStatus : (res.showStatus ?? s.showOrderStatus),
+      nbsSource: res.blocked ? s.nbsSource : null,
+      toast: res.toast || s.toast,
+    });
+  },
+  hideOrderStatus: () => set({ showOrderStatus: false }),
+
+  toggleTask: (index) =>
+    set((s) => ({
+      completedTasks: s.completedTasks.includes(index)
+        ? s.completedTasks.filter((i) => i !== index)
+        : [...s.completedTasks, index],
+    })),
+
+  createSfRecord: (objectType, values) => {
+    const s = get();
+    const merged: Record<string, StoreOption[]> = { ...SF_OBJECT_STORE };
+    for (const [k, v] of Object.entries(s.lookupExtras)) merged[k] = [...(merged[k] ?? []), ...v];
+    const out = createRecord(objectType, values, merged);
+    if (!out.ok) return out.error;
+    set((st) => ({
+      createdRecords: [out.record, ...st.createdRecords],
+      lastCreated: out.record,
+      lookupExtras: {
+        ...st.lookupExtras,
+        [objectType]: [...(st.lookupExtras[objectType] ?? []), out.option],
+      },
+      toast: `${objectType} created (demo only).`,
+    }));
+    return null;
+  },
+  dismissCreated: () => set({ lastCreated: null }),
+
+  showToast: (toast) => set({ toast }),
+  clearToast: () => set({ toast: null }),
+}));
+
+export const lookupItemsFor = (extras: Record<string, StoreOption[]>): CrmLookupItem[] => [
+  ...CRM_LOOKUP_DATA,
+  ...Object.entries(extras).flatMap(([cat, opts]) =>
+    opts.map<CrmLookupItem>((o) => ({
+      entityKey: null,
+      category: cat,
+      label: o.label,
+      chip: `${cat}: ${o.label.replace(/ \(.*$/, "")}`,
+    })),
+  ),
+];

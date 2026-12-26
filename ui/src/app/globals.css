@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f6f3;
+  --foreground: #0f172a;
 }
 
 @theme inline {
@@ -10,17 +10,21 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Sales Rocket tokens (PRD section 5) */
+  --color-sr-navy: #0f2942;
+  --color-sr-prompt: #dedbd2;
+  --color-sr-create: #ece8de;
+  --color-sr-sage: #618873;
+  --color-sr-sage-hover: #4f725f;
+  --color-sr-blue: #1d6ce0;
+  --color-sr-green: #15803d;
+  --color-sr-purple: #7c3aed;
+  --color-sr-canvas: #f6f6f3;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
