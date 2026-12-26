@@ -1,6 +1,7 @@
 // GET /api/v1/workspace/init: one user-scoped Composite Batch, then Plan Your Day synthesis.
 import { CURRENT_USER, PLAN_FOCUS, PLAN_PRIORITIES, PLAN_TASKS, PLAN_WATCHLIST } from "../mock-data";
 import { jsonError } from "../api";
+import { diagnoseLlmError } from "../llm/diagnose";
 import { compactInit, groundPlanIds, initRecords, playbooksFrom } from "../llm/context";
 import { generatePlan } from "../llm/gateway";
 import { cached } from "../redis";
@@ -57,8 +58,10 @@ export async function handleInit(req: Request, deps: Deps): Promise<Response> {
     } else {
       try {
         plan = groundPlanIds(await generatePlan(model, ctx), records);
-      } catch {
-        planError = "Plan Your Day could not be generated. Showing live CRM counts only.";
+      } catch (e) {
+        const d = diagnoseLlmError(e);
+        console.error(d.log);
+        planError = `Plan Your Day could not be generated. ${d.hint} Showing live CRM counts only.`;
       }
     }
     const atStake = ctx.opportunities.reduce((sum, o) => sum + (typeof o.Amount === "number" ? o.Amount : 0), 0);

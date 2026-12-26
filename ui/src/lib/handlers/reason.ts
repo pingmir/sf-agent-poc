@@ -2,6 +2,7 @@
 import { PLAYBOOKS } from "../mock-data";
 import { jsonError, readJson, sameOrigin } from "../api";
 import { toContextRecord } from "../llm/context";
+import { diagnoseLlmError } from "../llm/diagnose";
 import { streamNextBestStep } from "../llm/gateway";
 import { createReadonlyClient, pinnedRecordRequests } from "../salesforce/client";
 import { ReasonRequestSchema, type ContextRecord, type NextBestStep, type ReasonFrame } from "../schemas";
@@ -15,8 +16,10 @@ function ndjson(frames: AsyncIterable<ReasonFrame>): Response {
     async start(controller) {
       try {
         for await (const f of frames) controller.enqueue(enc.encode(line(f)));
-      } catch {
-        controller.enqueue(enc.encode(line({ type: "error", code: "STREAM_FAILED", message: "The AI response failed. Try again." })));
+      } catch (e) {
+        const d = diagnoseLlmError(e);
+        console.error(d.log);
+        controller.enqueue(enc.encode(line({ type: "error", code: "STREAM_FAILED", message: `The AI response failed. ${d.hint}` })));
       }
       controller.close();
     },
