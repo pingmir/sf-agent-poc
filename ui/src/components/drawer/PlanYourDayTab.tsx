@@ -53,6 +53,8 @@ export function PlanYourDayTab() {
         { value: `${plan?.watchlist.length ?? 0} Risks`, label: "Watchlist" },
       ];
 
+  const typeOf = (id?: string) => d.records.find((r) => r.id === id)?.type ?? "";
+
   const open = (title: string, label?: string) => {
     const key = entityFor(title, label);
     if (key) selectEntity(key);
@@ -119,7 +121,7 @@ export function PlanYourDayTab() {
               <div className="truncate text-xs font-medium text-slate-800">{p.title}</div>
               <div className="text-[11px] text-slate-500">{p.detail}</div>
             </div>
-            <SfLink label="Salesforce ↗" />
+            <SfLink label="Salesforce ↗" object={typeOf(p.recordId)} id={p.recordId} />
           </div>
         ))}
 
