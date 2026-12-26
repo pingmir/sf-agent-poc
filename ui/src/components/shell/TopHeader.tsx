@@ -1,6 +1,14 @@
 import { Bell, Rocket } from "lucide-react";
 import { CURRENT_USER, ORG_BADGE } from "@/lib/mock-data";
 
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
 export function TopHeader({ activePlaybook }: { activePlaybook: string }) {
   return (
     <header className="flex h-12 shrink-0 items-center justify-between bg-sr-navy px-4 text-white">
@@ -28,7 +36,7 @@ export function TopHeader({ activePlaybook }: { activePlaybook: string }) {
             aria-hidden
             className="flex h-7 w-7 items-center justify-center rounded-full bg-sr-sage text-[11px] font-semibold"
           >
-            AM
+            {initials(CURRENT_USER)}
           </span>
           <span className="hidden text-xs sm:block">{CURRENT_USER}</span>
         </div>

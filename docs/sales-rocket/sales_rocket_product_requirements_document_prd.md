@@ -54,7 +54,7 @@ The application eliminates visual clutter and tab overload by pairing a focused 
 
 * **FR-1.1 Centered Gapless Layout:** The top header, left workspace, right drawer, and far-right vertical navigation rail sit inside a centered `max-w-[1400px]` shell with zero empty margins between the left workspace and the right panel.
 
-* **FR-1.2 Top Header (`#0f2942`):** Displays the **Sales Rocket** brand mark, active playbook breadcrumb (`Agent Console > Playbooks > [Active Playbook]`), live Salesforce org connection badge (`Connected to SF Org #4928`), notification bell, and user avatar (`Alex Mercer`).
+* **FR-1.2 Top Header (`#0f2942`):** Displays the **Sales Rocket** brand mark, active playbook breadcrumb (`Agent Console > Playbooks > [Active Playbook]`), live Salesforce org connection badge (`Connected to SF Org #4928`), notification bell, and user avatar (`Mir Umair`).
 
 * **FR-1.3 Far-Right Vertical Navigation Rail:** Houses 5 vertical tabs (active tab styled in Sage Green `#618873` with white text and rounded corners):
 
