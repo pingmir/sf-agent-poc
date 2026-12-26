@@ -1,0 +1,72 @@
+// Shared request/response contracts (Zod). Used by the BFF routes and the client hooks.
+import { z } from "zod";
+import { isSfId } from "./salesforce/guards";
+
+// Plan Your Day is time-free (PRD FR-4.1): reject clock times in any generated text.
+const CLOCK = /\b\d{1,2}:\d{2}\b|\b\d{1,2}\s?(am|pm)\b/i;
+export const noClock = (s: string) => !CLOCK.test(s);
+const text = (max: number) => z.string().min(1).max(max).refine(noClock, "Clock times are not allowed.");
+
+export const SfIdSchema = z.string().refine(isSfId, "Invalid Salesforce Id");
+
+export const NextBestStepSchema = z.object({
+  nbsHeadline: text(240),
+  nbsRationale: text(600),
+  emailDesc: text(200),
+  callDesc: text(200),
+  taskDesc: text(200),
+  confidence: z.string().regex(/^\d{1,3}%$/),
+  impact: text(40),
+  priority: z.enum(["High", "Medium", "Normal", "Low"]),
+  omSummary: text(400),
+});
+export type NextBestStep = z.infer<typeof NextBestStepSchema>;
+
+export const PlanSchema = z.object({
+  focus: text(300),
+  priorities: z.array(z.object({ title: text(120), detail: text(160), recordId: SfIdSchema.optional() })).max(6),
+  tasks: z.array(text(160)).max(6),
+  watchlist: z.array(z.object({ label: text(80), note: text(80), recordId: SfIdSchema.optional() })).max(5),
+});
+export type Plan = z.infer<typeof PlanSchema>;
+
+export const ReasonRequestSchema = z.object({
+  prompt: z.string().trim().min(1).max(4000),
+  attachedRecordIds: z.array(SfIdSchema).max(10).default([]),
+  includeSalesforceData: z.boolean().default(true),
+  activePlaybookId: z.number().int().positive().optional(),
+});
+export type ReasonRequest = z.infer<typeof ReasonRequestSchema>;
+
+export const SearchRequestSchema = z.object({
+  term: z.string().trim().min(2).max(100),
+  objects: z.array(z.string()).max(6).optional(),
+});
+
+export interface SearchResponseHit {
+  id: string;
+  type: string;
+  name: string;
+}
+
+export interface ContextRecord {
+  id: string;
+  type: string;
+  name: string;
+  detail: string;
+}
+
+/** NDJSON frames streamed by POST /api/v1/agent/reason. */
+export type ReasonFrame =
+  | { type: "context"; records: ContextRecord[] }
+  | { type: "partial"; object: Partial<NextBestStep> }
+  | { type: "done"; object: NextBestStep }
+  | { type: "error"; code: string; message: string };
+
+export interface InitResponse {
+  demo: boolean;
+  user: { name: string };
+  plan: Plan | null;
+  planError?: string;
+  counts: { opportunities: number; leads: number; tasks: number; quotes: number; orders: number };
+}

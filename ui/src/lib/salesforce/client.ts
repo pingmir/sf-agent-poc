@@ -110,3 +110,35 @@ export function workspaceInitRequests(userId: string): BatchRequest[] {
     ),
   ];
 }
+
+// Id key prefix -> object and the fields we read for it (allowlisted, never SELECT *).
+const PINNED: Record<string, { object: string; fields: string }> = {
+  "001": { object: "Account", fields: "Id, Name, Industry, AnnualRevenue" },
+  "006": { object: "Opportunity", fields: "Id, Name, Amount, StageName, CloseDate, AccountId" },
+  "003": { object: "Contact", fields: "Id, Name, Title, Email, AccountId" },
+  "00Q": { object: "Lead", fields: "Id, Name, Title, Company, Status" },
+  "0Q0": { object: "Quote", fields: "Id, Name, Status, GrandTotal, OpportunityId" },
+  "801": { object: "Order", fields: "Id, OrderNumber, Status, TotalAmount, AccountId" },
+};
+
+/** One query per pinned record. Ids are validated; unknown prefixes are skipped. */
+export function pinnedRecordRequests(ids: readonly string[]): { id: string; object: string; request: BatchRequest }[] {
+  return ids.flatMap((id) => {
+    if (!isSfId(id)) return [];
+    const spec = PINNED[id.slice(0, 3)];
+    if (!spec) return [];
+    return [
+      {
+        id,
+        object: spec.object,
+        request: queryRequest(`SELECT ${spec.fields} FROM ${spec.object} WHERE Id = '${id}'${UM} LIMIT 1`),
+      },
+    ];
+  });
+}
+
+/** Optional custom-metadata playbooks; the object may not exist in every org (the batch tolerates that). */
+export const playbookRequest = (): BatchRequest =>
+  queryRequest(
+    "SELECT DeveloperName, Category__c, Display_Title__c, Subtitle__c, Prompt_Template__c, Sort_Order__c FROM Rocket_Playbook__mdt WHERE Is_Active__c = true ORDER BY Sort_Order__c LIMIT 20",
+  );
