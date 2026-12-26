@@ -1220,5 +1220,5 @@ export const LEAD_SIGNALS: LeadSignal[] = [
   },
 ];
 
-export const CURRENT_USER = "Alex Mercer";
+export const CURRENT_USER = "Mir Umair";
 export const ORG_BADGE = "Connected to SF Org #4928";

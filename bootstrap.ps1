@@ -103,6 +103,7 @@ Read paths use `get_sf_readonly()`; the write-capable `get_sf()` is only for a w
 - Demo Mode is the default (`NEXT_PUBLIC_DEMO_MODE` != "false", see `ui/src/lib/config.ts`): typed fixtures in `ui/src/lib/mock-data.ts`, no network, no Salesforce, no LLM calls.
 - Business rules (order gates, file limits, record validation) live in `ui/src/lib/*.ts` as pure functions with vitest tests. Components only render.
 - UI state lives in `ui/src/store/useWorkspaceStore.ts` (Zustand). Never read or commit `ui/.env.local`.
+- Live mode (`NEXT_PUBLIC_DEMO_MODE=false`): server-only Salesforce REST client in `ui/src/lib/salesforce/`. Reads go through `createReadonlyClient()`; the only write is `uploadContentVersion()` and it needs `confirmed === true` (user click). `ui/src/lib/salesforce/write-sites.test.ts` enforces this.
 - Verify before proposing a commit: `pnpm --dir ui exec tsc --noEmit && pnpm --dir ui lint && pnpm --dir ui test && pnpm --dir ui build`.
 '@
 
