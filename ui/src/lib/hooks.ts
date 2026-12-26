@@ -54,6 +54,6 @@ export function useRunAgent() {
       );
     },
     onError: (e) => useWorkspaceStore.getState().showToast(e instanceof Error ? e.message : "The AI request failed."),
-    onSettled: () => useWorkspaceStore.setState({ reasoning: false }),
+    onSettled: () => useWorkspaceStore.setState({ reasoning: false, nbsFresh: true }),
   });
 }

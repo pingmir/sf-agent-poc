@@ -6,6 +6,7 @@ import { AttachObjectModal } from "../modals/AttachObjectModal";
 import { Toast } from "../ui/Toast";
 import { BriefingView } from "../workspace/BriefingView";
 import { LeadsView } from "../workspace/LeadsView";
+import { PanelFocus } from "@/components/ui/PanelFocus";
 import { NextBestStepCard } from "../workspace/NextBestStepCard";
 import { OrderManagementCard } from "../workspace/OrderManagementCard";
 import { PromptCard } from "../workspace/PromptCard";
@@ -37,8 +38,12 @@ export function AppShell() {
               {leftView === "home" && (
                 <>
                   <PromptCard />
-                  <NextBestStepCard />
-                  <OrderManagementCard />
+                  <PanelFocus panel="nbs">
+                    <NextBestStepCard />
+                  </PanelFocus>
+                  <PanelFocus panel="order">
+                    <OrderManagementCard />
+                  </PanelFocus>
                 </>
               )}
               {leftView === "briefing" && <BriefingView />}
