@@ -1,0 +1,2693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Rocket — Minimalist AI Sales Console</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    // Configure Tailwind with Sales Rocket design tokens
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            'sr-navy': '#0f2942',
+            'sr-prompt': '#dedbd2',
+            'sr-sage': '#618873',
+            'sr-sage-dark': '#4f725f',
+            'sr-email': '#1d6ce0',
+            'sr-call': '#15803d',
+            'sr-task': '#7c3aed',
+            'sr-canvas': '#f6f6f3',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Vertical writing mode for far-right navigation rail tabs */
+    .vertical-rail-text {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+    }
+    /* Subtle custom scrollbars for minimalist look */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9ca3af;
+    }
+    /* Smooth transition for collapsible / dockable right drawer */
+    .drawer-transition {
+      transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 180ms ease;
+    }
+  </style>
+</head>
+<body class="bg-sr-canvas text-slate-900 font-sans antialiased h-screen flex flex-col overflow-hidden">
+
+  <!-- ==================== TOP GLOBAL HEADER ==================== -->
+  <header class="bg-sr-navy text-white h-12 px-4 flex items-center shrink-0 z-30 shadow-sm">
+    <div class="w-full max-w-[1400px] mx-auto flex items-center justify-between">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center">
+          <!-- Minimalist Rocket SVG -->
+          <svg class="w-4 h-4 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+            <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+            <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
+            <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+          </svg>
+        </div>
+        <span class="font-semibold tracking-tight text-sm sm:text-base">Sales Rocket</span>
+      </div>
+
+      <!-- Breadcrumb & Org Status (Hidden on very small screens) -->
+      <div class="hidden lg:flex items-center gap-2 text-xs text-slate-300">
+        <span>Agent Console</span>
+        <span class="text-slate-500">›</span>
+        <span>Playbooks</span>
+        <span class="text-slate-500">›</span>
+        <span id="header-breadcrumb-active" class="text-white font-medium">Opportunity Intelligence</span>
+        <span class="mx-1.5 text-slate-600">•</span>
+        <span class="inline-flex items-center gap-1.5 text-emerald-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          Connected to SF Org #4928
+        </span>
+      </div>
+
+      <!-- User Controls -->
+      <div class="flex items-center gap-3 text-xs">
+        <span class="hidden sm:inline text-slate-200">User: <strong class="font-medium text-white">Alex Mercer</strong></span>
+        <button onclick="showToast('All Salesforce org notifications are up to date.')" class="p-1.5 rounded-lg hover:bg-white/10 transition" title="Notifications" aria-label="Notifications">
+          <svg class="w-4 h-4 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        </button>
+        <div class="w-7 h-7 rounded-full bg-sr-sage text-white font-semibold flex items-center justify-center text-[11px] border border-white/20" title="Alex Mercer (Enterprise AE)">
+          AM
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE SHELL (CENTERED, NO GAPS) ==================== -->
+  <div class="flex-1 w-full max-w-[1400px] mx-auto flex min-h-0 relative overflow-hidden border-x border-slate-200/70 bg-sr-canvas">
+
+    <!-- ==================== LEFT MAIN WORKSPACE ==================== -->
+    <main id="left-workspace" class="flex-1 min-w-0 h-full overflow-y-auto p-3 sm:p-4 space-y-4">
+
+      <!-- VIEW A: DEFAULT HOME WORKSPACE (Prompt + Next Best Step + Order Management) -->
+      <div id="view-home" class="space-y-4 w-full">
+
+        <!-- PART 1: PROMPT CARD (#dedbd2 background) -->
+        <section class="bg-sr-prompt rounded-2xl border border-stone-300/80 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <h2 class="text-sm font-semibold text-slate-900">Prompt</h2>
+            </div>
+            <span id="active-playbook-label" class="text-xs font-medium text-slate-700 bg-white/70 px-2.5 py-1 rounded-lg border border-stone-300/70">
+              Playbook: Pipeline Acceleration
+            </span>
+          </div>
+
+          <!-- White Inner Prompt Box -->
+          <div class="bg-white rounded-xl border border-stone-300/80 p-3.5 focus-within:ring-2 focus-within:ring-sr-sage/40 focus-within:border-sr-sage transition">
+            <textarea
+              id="prompt-textarea"
+              rows="4"
+              class="w-full resize-y text-sm text-slate-800 placeholder-slate-400 focus:outline-none leading-relaxed bg-transparent"
+              placeholder="Ask Sales Rocket anything about your deals, accounts, or leads..."
+            >Analyze all open opportunities over $50K for Acme Corp, cross-reference with recent inbound lead activity and contact touchpoints, and recommend the simplified next best steps to move the deal forward.</textarea>
+
+            <!-- Context Chips & Attached Objects/Files -->
+            <div id="prompt-chips" class="flex flex-wrap items-center gap-1.5 pt-2.5 mt-2 border-t border-slate-100">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- Prompt Action Toolbar -->
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <!-- + Attach Object Button -->
+              <button
+                id="btn-attach-object"
+                onclick="openAttachModal()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-stone-50 text-slate-800 text-xs font-medium border border-stone-300 shadow-xs transition"
+              >
+                <svg class="w-3.5 h-3.5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Attach Object
+              </button>
+
+              <!-- Include Salesforce Data Checkbox -->
+              <label class="inline-flex items-center gap-2 text-xs text-slate-800 cursor-pointer select-none">
+                <input
+                  id="chk-include-sf"
+                  type="checkbox"
+                  checked
+                  class="w-4 h-4 rounded border-stone-400 text-sr-sage focus:ring-sr-sage accent-[#618873]"
+                />
+                <span>Include Salesforce data <span class="text-slate-600 hidden sm:inline">(bring in related records)</span></span>
+              </label>
+            </div>
+
+            <!-- Run AI Agent CTA -->
+            <button
+              id="btn-run-agent"
+              onclick="runAIAgent()"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sr-email hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition active:scale-[0.99]"
+            >
+              <span id="run-btn-text">Run AI Agent</span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- PART 2: NEXT BEST STEP CARD -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-sr-sage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+              <h2 class="text-sm font-semibold text-slate-900">Next Best Step</h2>
+            </div>
+            <span id="nbs-status-pill" class="text-[11px] text-slate-500 font-medium">Grounded in 5 live CRM records</span>
+          </div>
+
+          <!-- Primary Recommendation Callout -->
+          <div class="rounded-xl bg-slate-50 border border-slate-200/90 px-4 py-3 mb-3">
+            <p id="nbs-headline" class="text-sm sm:text-[15px] font-semibold text-slate-900 leading-snug">
+              Schedule Contract Redline Review with Sarah Jenkins (VP Procurement) &amp; Brief Solutions Architect on Acme's Security Requirements
+            </p>
+          </div>
+
+          <!-- Concise Rationale -->
+          <p id="nbs-rationale" class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+            <strong class="text-slate-800 font-semibold">Why:</strong> Acme Corp has an open $75K Enterprise Software deal in 'Proposal/Price Quote' stage with no activity for 11 days, despite IT Director Tom Vance downloading the Security Whitepaper yesterday.
+          </p>
+
+          <!-- Distinctly Colored Quick Action Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+            <!-- Draft Email (Blue) -->
+            <button
+              onclick="triggerQuickAction('email')"
+              class="text-left rounded-xl bg-sr-email hover:bg-blue-700 text-white p-3.5 shadow-sm transition group"
+            >
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-semibold tracking-wide">Draft Email</span>
+                <svg class="w-4 h-4 text-blue-100 group-hover:translate-x-0.5 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              </div>
+              <p id="action-email-desc" class="text-[11px] text-blue-100 leading-relaxed">
+                Draft Email to Sarah: Propose 15-min redline review meeting referencing recent IT engagement
+              </p>
+            </button>
+
+            <!-- Schedule Call (Green) -->
+            <button
+              onclick="triggerQuickAction('call')"
+              class="text-left rounded-xl bg-sr-call hover:bg-green-800 text-white p-3.5 shadow-sm transition group"
+            >
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-semibold tracking-wide">Schedule Call</span>
+                <svg class="w-4 h-4 text-green-100 group-hover:translate-x-0.5 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </div>
+              <p id="action-call-desc" class="text-[11px] text-green-100 leading-relaxed">
+                Set up 15-min sync with Sarah Jenkins on contract redlines &amp; security review
+              </p>
+            </button>
+
+            <!-- Assign Task (Purple) -->
+            <button
+              onclick="triggerQuickAction('task')"
+              class="text-left rounded-xl bg-sr-task hover:bg-purple-700 text-white p-3.5 shadow-sm transition group"
+            >
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-semibold tracking-wide">Assign Task</span>
+                <svg class="w-4 h-4 text-purple-100 group-hover:translate-x-0.5 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </div>
+              <p id="action-task-desc" class="text-[11px] text-purple-100 leading-relaxed">
+                Brief Solutions Architect on Acme Corp security questionnaire requirements
+              </p>
+            </button>
+          </div>
+
+          <!-- Metadata Footer -->
+          <div id="nbs-footer" class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+            <span>LLM Confidence: <strong class="text-slate-700">94%</strong></span>
+            <span>•</span>
+            <span>Est. Deal Impact: <strong class="text-emerald-700">+$75,000</strong></span>
+            <span>•</span>
+            <span>Priority: <strong class="text-amber-700">High</strong></span>
+            <span>•</span>
+            <span>Generated 1.8s ago</span>
+          </div>
+        </section>
+
+        <!-- PART 3: ORDER MANAGEMENT & SALES PIPELINE CARD -->
+        <section id="order-management-card" class="bg-white rounded-2xl border border-sr-sage/40 shadow-sm p-4 sm:p-5 space-y-4 transition-colors duration-200">
+          <!-- Header, Selected Entity Context & View Switcher -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <svg class="w-4 h-4 text-sr-navy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M9 14l2 2 4-4"/></svg>
+              <h2 class="text-sm font-semibold text-slate-900">Order Management</h2>
+              <span id="om-entity-badge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                Acme Corp • Opportunity (Closed Won)
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span id="om-next-action-tag" class="hidden sm:inline-flex text-[11px] font-semibold text-sr-sage bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">
+                Next Action: Generate Quote
+              </span>
+              <!-- Toggle between Alternate Order Command View and Standard Flow View -->
+              <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-[11px] font-medium" role="group" aria-label="Order Management View Mode">
+                <button
+                  id="om-mode-alternate"
+                  onclick="setOrderViewMode('alternate')"
+                  class="px-2.5 py-1 rounded-md transition bg-sr-sage text-white shadow-xs"
+                >
+                  Order Command
+                </button>
+                <button
+                  id="om-mode-standard"
+                  onclick="setOrderViewMode('standard')"
+                  class="px-2.5 py-1 rounded-md transition text-slate-500 hover:text-slate-800"
+                >
+                  Standard Flow
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sales Pipeline Breadcrumb: Lead > Opportunity > Account > Products > Quote > Order -->
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Sales Pipeline Status</div>
+              <div id="om-readiness-pill" class="text-[11px] font-semibold text-slate-700"></div>
+            </div>
+            <ol id="pipeline-breadcrumb" class="flex flex-wrap items-center gap-1.5 text-xs">
+              <!-- Populated dynamically via JS -->
+            </ol>
+          </div>
+
+          <!-- ========== VIEW 1: STANDARD FLOW (KPI Grid + 5 Workflow Buttons) ========== -->
+          <div id="om-standard-view" class="hidden space-y-4">
+            <div id="om-data-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <!-- Populated dynamically via JS -->
+            </div>
+
+            <div>
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Order Workflow Actions</div>
+              <div id="om-action-buttons" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                <!-- Populated dynamically via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- ========== VIEW 2: ALTERNATE ORDER COMMAND VIEW (Q2C Readiness & Guided Execution) ========== -->
+          <div id="om-alternate-view" class="space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+              <!-- Left (7 cols): 4 Real-World Q2C Pre-Flight Gates -->
+              <div class="lg:col-span-7 rounded-xl border border-slate-200/90 bg-sr-canvas/60 p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Order Readiness Gates</span>
+                  <span id="om-gate-summary" class="text-[11px] font-medium text-slate-600"></span>
+                </div>
+                <div id="om-readiness-gates" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <!-- Populated dynamically via JS -->
+                </div>
+              </div>
+
+              <!-- Right (5 cols): Single-Focus Primary Order CTA + Approval Chain -->
+              <div class="lg:col-span-5 rounded-xl border border-slate-200/90 bg-white p-3.5 flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Recommended Order Action</span>
+                    <span id="om-sla-badge" class="text-[10px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"></span>
+                  </div>
+                  <p id="om-guided-summary" class="text-xs text-slate-600 leading-relaxed mb-3"></p>
+                  <button
+                    id="om-primary-cta-btn"
+                    onclick="executePrimaryOrderAction()"
+                    class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-white shadow-sm transition active:scale-[0.99] flex items-center justify-between gap-2"
+                  >
+                    <span id="om-primary-cta-label">Generate Quote</span>
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                  </button>
+                </div>
+
+                <div id="om-compact-milestones" class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+                  <!-- Populated dynamically via JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Row: Compact Line-Item / Quote Commercials Table -->
+            <div class="rounded-xl border border-slate-200/90 overflow-hidden">
+              <div class="bg-slate-50 px-3.5 py-2 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Commercial &amp; Line-Item Snapshot</span>
+                <span id="om-commercial-meta" class="text-[11px] text-slate-600 font-medium"></span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-100 bg-white">
+                    <tr>
+                      <th class="py-2 px-3.5 font-semibold">Product / SKU</th>
+                      <th class="py-2 px-3 font-semibold text-right">Qty</th>
+                      <th class="py-2 px-3 font-semibold text-right">Term</th>
+                      <th class="py-2 px-3 font-semibold text-right">Discount</th>
+                      <th class="py-2 px-3.5 font-semibold text-right">Net Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="om-line-items-body" class="divide-y divide-slate-100 bg-white text-slate-700">
+                    <!-- Populated dynamically via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inline Order Status Tracker (Shown when Order is Submitted or "See Status" is clicked) -->
+          <div id="om-order-status-drawer" class="hidden rounded-xl bg-sr-navy/5 border border-sr-navy/15 p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="om-order-status-title" class="text-xs font-semibold text-slate-900">Order Fulfillment Tracker</span>
+              </div>
+              <button onclick="hideOrderStatus()" class="text-[11px] text-slate-500 hover:text-slate-800">Hide</button>
+            </div>
+            <div id="om-order-status-steps" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- VIEW B: IN-APP DEAL BRIEFING VIEW (Renders inside Left Panel — No New Window) -->
+      <div id="view-briefing" class="hidden space-y-4 w-full">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+            <div>
+              <button onclick="navigateHome()" class="inline-flex items-center gap-1.5 text-xs font-medium text-sr-sage hover:text-sr-sage-dark mb-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+                Back to Home
+              </button>
+              <h2 class="text-base font-semibold text-slate-900">Pipeline Momentum &amp; Deal Risk Briefing</h2>
+              <p class="text-xs text-slate-500">LLM-reasoned summary for Alex Mercer • Grounded in live Salesforce Opportunity &amp; Activity data</p>
+            </div>
+            <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">In-App View</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+              <div class="text-[11px] text-slate-500 uppercase tracking-wider">At-Risk Pipeline</div>
+              <div class="text-xl font-bold text-slate-900 mt-0.5">$222,000</div>
+              <div class="text-[11px] text-amber-700 mt-1">3 deals needing immediate follow-up</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+              <div class="text-[11px] text-slate-500 uppercase tracking-wider">Strongest Buying Signal</div>
+              <div class="text-sm font-semibold text-slate-900 mt-1">Acme Corp ($75K)</div>
+              <div class="text-[11px] text-emerald-700 mt-1">IT Director downloaded Security Whitepaper</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+              <div class="text-[11px] text-slate-500 uppercase tracking-wider">Fastest Close Path</div>
+              <div class="text-sm font-semibold text-slate-900 mt-1">Vanguard Tech ($55K)</div>
+              <div class="text-[11px] text-slate-600 mt-1">Renewal terms verbalized; send DocuSign</div>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <h3 class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Deal-by-Deal LLM Reasoning</h3>
+            <div class="rounded-xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-semibold text-slate-900">Acme Corp — Enterprise Software Upgrade ($75,000)</div>
+                <p class="text-xs text-slate-600 mt-0.5">Stage: Closed Won • Products locked • Ready for CPQ Quote generation.</p>
+              </div>
+              <button onclick="loadDealIntoPrompt('Acme Corp')" class="shrink-0 px-3 py-1.5 rounded-lg bg-sr-sage hover:bg-sr-sage-dark text-white text-xs font-medium transition">
+                Analyze in Prompt
+              </button>
+            </div>
+            <div class="rounded-xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-semibold text-slate-900">Vanguard Tech — Annual Platform Renewal ($55,000)</div>
+                <p class="text-xs text-slate-600 mt-0.5">Stage: Quote Created (Q-2026-8841) • Needs Quote Clearance &amp; Finance Net-60 approval.</p>
+              </div>
+              <button onclick="loadDealIntoPrompt('Vanguard Tech')" class="shrink-0 px-3 py-1.5 rounded-lg bg-sr-sage hover:bg-sr-sage-dark text-white text-xs font-medium transition">
+                Analyze in Prompt
+              </button>
+            </div>
+            <div class="rounded-xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-semibold text-slate-900">Apex Labs — Multi-Region Rollout ($92,000)</div>
+                <p class="text-xs text-slate-600 mt-0.5">Stage: Quote Approved (Q-2026-8902) • PO #AX-9012 verified • Ready to Submit Order.</p>
+              </div>
+              <button onclick="loadDealIntoPrompt('Apex Labs')" class="shrink-0 px-3 py-1.5 rounded-lg bg-sr-sage hover:bg-sr-sage-dark text-white text-xs font-medium transition">
+                Analyze in Prompt
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW C: IN-APP QUALIFIED LEADS VIEW (Renders inside Left Panel — No New Window) -->
+      <div id="view-leads" class="hidden space-y-4 w-full">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+            <div>
+              <button onclick="navigateHome()" class="inline-flex items-center gap-1.5 text-xs font-medium text-sr-sage hover:text-sr-sage-dark mb-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+                Back to Home
+              </button>
+              <h2 class="text-base font-semibold text-slate-900">Qualified Inbound Lead Signals (4)</h2>
+              <p class="text-xs text-slate-500">Matched to Alex Mercer's active territory &amp; open Salesforce opportunities</p>
+            </div>
+            <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">In-App View</span>
+          </div>
+
+          <div class="divide-y divide-slate-100">
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-semibold text-slate-900">Tom Vance <span class="text-xs font-normal text-slate-500">• Director of IT Infrastructure, Acme Corp</span></div>
+                <p class="text-xs text-slate-600 mt-0.5">Signal: Downloaded Enterprise Security Whitepaper • Linked to open $75K Opportunity</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <button onclick="selectContextEntity('tom_lead'); navigateHome();" class="text-xs font-semibold text-sr-sage hover:underline">Review in Console</button>
+                <button onclick="openSalesforceLink('Lead: Tom Vance')" class="text-xs font-medium text-sr-email hover:underline">Open in Salesforce ↗</button>
+              </div>
+            </div>
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-semibold text-slate-900">Priya Nair <span class="text-xs font-normal text-slate-500">• Head of RevOps, Vanguard Tech</span></div>
+                <p class="text-xs text-slate-600 mt-0.5">Signal: Viewed Pricing &amp; Seat Expansion Calculator • High renewal expansion intent</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <button onclick="selectContextEntity('vanguard'); navigateHome();" class="text-xs font-semibold text-sr-sage hover:underline">Review in Console</button>
+                <button onclick="openSalesforceLink('Lead: Priya Nair')" class="text-xs font-medium text-sr-email hover:underline">Open in Salesforce ↗</button>
+              </div>
+            </div>
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-semibold text-slate-900">Marcus Bell <span class="text-xs font-normal text-slate-500">• VP Engineering, Apex Labs</span></div>
+                <p class="text-xs text-slate-600 mt-0.5">Signal: Requested SOC2 Type II report • Key technical evaluator for $92K deal</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <button onclick="selectContextEntity('apex'); navigateHome();" class="text-xs font-semibold text-sr-sage hover:underline">Review in Console</button>
+                <button onclick="openSalesforceLink('Lead: Marcus Bell')" class="text-xs font-medium text-sr-email hover:underline">Open in Salesforce ↗</button>
+              </div>
+            </div>
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-semibold text-slate-900">Elena Rostova <span class="text-xs font-normal text-slate-500">• Director of Finance, Northstar Retail</span></div>
+                <p class="text-xs text-slate-600 mt-0.5">Signal: Order Submitted — Active provisioning &amp; finance onboarding</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <button onclick="selectContextEntity('northstar'); navigateHome();" class="text-xs font-semibold text-sr-sage hover:underline">Review in Console</button>
+                <button onclick="openSalesforceLink('Lead: Elena Rostova')" class="text-xs font-medium text-sr-email hover:underline">Open in Salesforce ↗</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== COLLAPSIBLE & DOCKABLE RIGHT DRAWER ==================== -->
+    <aside
+      id="right-drawer"
+      class="drawer-transition bg-white border-l border-slate-200/90 flex flex-col shrink-0 h-full w-[340px] lg:w-[370px] z-20"
+    >
+      <!-- Drawer Control Bar (Dock/Undock + Collapse) -->
+      <div class="h-10 px-3.5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/70">
+        <span id="drawer-mode-badge" class="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-sr-sage"></span>
+          Docked Panel
+        </span>
+        <div class="flex items-center gap-1">
+          <!-- Dock / Float Toggle -->
+          <button
+            id="btn-toggle-dock"
+            onclick="toggleDockMode()"
+            class="px-2 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 transition flex items-center gap-1"
+            title="Switch between Docked and Floating overlay panel"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+            <span id="dock-btn-label">Undock</span>
+          </button>
+          <!-- Collapse Button -->
+          <button
+            id="btn-collapse-drawer"
+            onclick="toggleDrawerCollapse()"
+            class="p-1 rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 transition"
+            title="Collapse panel"
+            aria-label="Collapse right panel"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Drawer Scrollable Content -->
+      <div class="flex-1 overflow-y-auto p-4">
+
+        <!-- TAB 1: PLAN YOUR DAY (TIME-FREE, LLM-REASONED DEAL PRIORITIES) -->
+        <div id="drawer-plan" class="space-y-4">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-sr-sage shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+              <h3 class="text-sm font-semibold text-slate-900">Plan Your Day</h3>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">LLM-reasoned deal priorities for Alex Mercer</p>
+          </div>
+
+          <!-- AI Focus Callout -->
+          <div class="rounded-xl bg-slate-50 border border-slate-200/90 p-3">
+            <div class="text-[11px] font-semibold text-sr-sage uppercase tracking-wider mb-1">AI Deal Focus</div>
+            <p class="text-xs text-slate-700 leading-relaxed">
+              Generate Quote for <strong>Acme Corp ($75K Closed Won)</strong> and complete clearance on <strong>Vanguard Tech ($55K)</strong> to protect Q4 attainment.
+            </p>
+          </div>
+
+          <!-- Key Sales KPI Strip -->
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-sr-canvas border border-slate-200/80 py-2 px-1.5">
+              <div class="text-xs font-bold text-slate-900">$222K</div>
+              <div class="text-[10px] text-slate-500">At Stake</div>
+            </div>
+            <div class="rounded-xl bg-sr-canvas border border-slate-200/80 py-2 px-1.5">
+              <div class="text-xs font-bold text-slate-900">5 Deals</div>
+              <div class="text-[10px] text-slate-500">Active</div>
+            </div>
+            <div class="rounded-xl bg-sr-canvas border border-slate-200/80 py-2 px-1.5">
+              <div class="text-xs font-bold text-amber-700">3 Risks</div>
+              <div class="text-[10px] text-slate-500">Watchlist</div>
+            </div>
+          </div>
+
+          <!-- Deal-Closing Priorities -->
+          <div>
+            <h4 class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">Deal-Closing Priorities</h4>
+            <div class="divide-y divide-slate-100 border border-slate-200/80 rounded-xl bg-white">
+              <div class="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition">
+                <div class="min-w-0">
+                  <div class="text-xs font-medium text-slate-800 truncate">Pipeline Momentum &amp; Risk Summary</div>
+                  <div class="text-[11px] text-slate-500 truncate">3 deals flagged for immediate action</div>
+                </div>
+                <button onclick="openInPanelView('briefing')" class="shrink-0 text-[11px] font-semibold text-sr-sage hover:underline">
+                  View Briefing
+                </button>
+              </div>
+              <div onclick="selectContextEntity('acme')" class="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition cursor-pointer">
+                <div class="min-w-0">
+                  <div class="text-xs font-medium text-slate-800 truncate">Acme Corp — Closed Won • Needs Quote</div>
+                  <div class="text-[11px] text-slate-500 truncate">$75K • Products locked • Ready for Quote</div>
+                </div>
+                <button onclick="event.stopPropagation(); openSalesforceLink('Opportunity: Acme Corp Upgrade')" class="shrink-0 text-[11px] font-medium text-sr-email hover:underline">
+                  Salesforce ↗
+                </button>
+              </div>
+              <div onclick="selectContextEntity('vanguard')" class="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition cursor-pointer">
+                <div class="min-w-0">
+                  <div class="text-xs font-medium text-slate-800 truncate">Vanguard Tech — Quote Created</div>
+                  <div class="text-[11px] text-slate-500 truncate">$55K • Q-2026-8841 • Clearance &amp; Approvals</div>
+                </div>
+                <button onclick="event.stopPropagation(); openSalesforceLink('Opportunity: Vanguard Renewal')" class="shrink-0 text-[11px] font-medium text-sr-email hover:underline">
+                  Salesforce ↗
+                </button>
+              </div>
+              <div class="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition">
+                <div class="min-w-0">
+                  <div class="text-xs font-medium text-slate-800 truncate">Inbound Leads — 4 Qualified Signals</div>
+                  <div class="text-[11px] text-slate-500 truncate">Matched to your open accounts</div>
+                </div>
+                <button onclick="openInPanelView('leads')" class="shrink-0 text-[11px] font-semibold text-sr-sage hover:underline">
+                  View Leads
+                </button>
+              </div>
+              <div onclick="selectContextEntity('apex')" class="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition cursor-pointer">
+                <div class="min-w-0">
+                  <div class="text-xs font-medium text-slate-800 truncate">Apex Labs — Quote Approved</div>
+                  <div class="text-[11px] text-slate-500 truncate">$92K • PO #AX-9012 • Ready to Submit Order</div>
+                </div>
+                <button onclick="event.stopPropagation(); openSalesforceLink('Opportunity: Apex Labs Rollout')" class="shrink-0 text-[11px] font-medium text-sr-email hover:underline">
+                  Salesforce ↗
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Priority Tasks (LLM Recommended) -->
+          <div>
+            <h4 class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">Priority Tasks (LLM Recommended)</h4>
+            <div class="space-y-1.5 text-xs text-slate-700">
+              <label class="flex items-start gap-2 cursor-pointer hover:text-slate-900">
+                <input type="checkbox" onchange="toggleTaskSync(this)" class="mt-0.5 rounded border-slate-300 accent-[#618873]" />
+                <span>Send Acme Corp Quote preview &amp; PO request to Sarah Jenkins</span>
+              </label>
+              <label class="flex items-start gap-2 cursor-pointer hover:text-slate-900">
+                <input type="checkbox" onchange="toggleTaskSync(this)" class="mt-0.5 rounded border-slate-300 accent-[#618873]" />
+                <span>Run Quote Clearance on Vanguard Tech Q-2026-8841</span>
+              </label>
+              <label class="flex items-start gap-2 cursor-pointer hover:text-slate-900">
+                <input type="checkbox" onchange="toggleTaskSync(this)" class="mt-0.5 rounded border-slate-300 accent-[#618873]" />
+                <span>Submit approved Order for Apex Labs ($92K)</span>
+              </label>
+              <label class="flex items-start gap-2 cursor-pointer hover:text-slate-900">
+                <input type="checkbox" onchange="toggleTaskSync(this)" class="mt-0.5 rounded border-slate-300 accent-[#618873]" />
+                <span>Review 4 inbound qualified SDR lead signals</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Accounts To Watch (At Risk) -->
+          <div>
+            <h4 class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">Accounts To Watch (At Risk)</h4>
+            <div class="space-y-1.5 text-xs">
+              <div onclick="selectContextEntity('acme')" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-amber-50/70 border border-amber-200/70 cursor-pointer hover:bg-amber-50">
+                <span class="font-medium text-slate-800">Acme Corp ($75K)</span>
+                <span class="text-[11px] text-amber-800">Needs Quote</span>
+              </div>
+              <div onclick="selectContextEntity('vanguard')" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 cursor-pointer hover:bg-slate-100/70">
+                <span class="font-medium text-slate-800">Vanguard Tech ($55K)</span>
+                <span class="text-[11px] text-slate-600">Clearance pending</span>
+              </div>
+              <div onclick="selectContextEntity('northstar')" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 cursor-pointer hover:bg-slate-100/70">
+                <span class="font-medium text-slate-800">Northstar Retail ($64K)</span>
+                <span class="text-[11px] text-emerald-700">Order provisioning</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: SALES ACTIONS (8 Curated Playbooks) -->
+        <div id="drawer-actions" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-900">Sales Actions</h3>
+            <span class="text-[11px] text-slate-500">8 Playbooks</span>
+          </div>
+          <div id="playbook-list" class="space-y-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- TAB 3: ORDER ACTIONS (6 Curated Quote-to-Cash Playbooks) -->
+        <div id="drawer-order-actions" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-900">Order Actions</h3>
+            <span class="text-[11px] text-slate-500">6 Playbooks</span>
+          </div>
+          <div id="order-playbook-list" class="space-y-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- TAB 4: SALESFORCE (Related Records & Quick Create) -->
+        <div id="drawer-salesforce" class="hidden space-y-4">
+          <!-- Section 1: Related Records -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-slate-900">Related Records</h3>
+              <span id="sf-record-count" class="text-[11px] text-slate-500">5 Records</span>
+            </div>
+            <div id="sf-records-list" class="space-y-2.5">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Section 2: Quick Create Sales & Order Data -->
+          <div id="sf-create-section" class="mt-4 rounded-2xl bg-[#ece8de] border border-stone-300/80 p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">Create Record</h3>
+                <p class="text-[11px] text-slate-600">Mandatory fields &amp; object relationships</p>
+              </div>
+              <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/80 text-sr-sage border border-stone-300/80">
+                Sales &amp; Order
+              </span>
+            </div>
+
+            <!-- Object Type Selector (Grouped by Sales & Order Objects) -->
+            <div>
+              <label for="sf-create-object-select" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                Salesforce Object <span class="text-red-500">*</span>
+              </label>
+              <select
+                id="sf-create-object-select"
+                onchange="renderSfCreateForm()"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sr-sage/40 focus:border-sr-sage"
+              >
+                <optgroup label="Sales Objects">
+                  <option value="Account">Account</option>
+                  <option value="Contact">Contact</option>
+                  <option value="Lead">Lead</option>
+                  <option value="Opportunity" selected>Opportunity</option>
+                  <option value="Task">Task</option>
+                </optgroup>
+                <optgroup label="Order Objects">
+                  <option value="Quote">Quote (CPQ)</option>
+                  <option value="Order">Order</option>
+                  <option value="OrderItem">Order Item (Product)</option>
+                </optgroup>
+              </select>
+            </div>
+
+            <!-- Post-Creation Success Card with Direct Salesforce Link -->
+            <div id="sf-created-banner" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 p-3 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-semibold text-emerald-800 flex items-center gap-1">
+                    <span>✓</span>
+                    <span id="sf-created-title">Record Created</span>
+                  </div>
+                  <div id="sf-created-meta" class="text-[11px] text-emerald-700 mt-0.5 leading-snug"></div>
+                </div>
+                <button onclick="dismissCreatedBanner()" class="text-emerald-600 hover:text-emerald-900 text-xs leading-none" aria-label="Dismiss">×</button>
+              </div>
+              <div class="flex items-center gap-2 pt-1">
+                <button
+                  id="sf-created-open-btn"
+                  onclick="openLastCreatedInSalesforce()"
+                  class="flex-1 py-1.5 px-2.5 rounded-lg bg-sr-sage hover:bg-sr-sage-dark text-white text-[11px] font-semibold transition text-center"
+                >
+                  Open in Salesforce ↗
+                </button>
+                <button
+                  onclick="dismissCreatedBanner()"
+                  class="py-1.5 px-2.5 rounded-lg bg-white hover:bg-emerald-100/60 text-emerald-800 border border-emerald-200 text-[11px] font-medium transition"
+                >
+                  New
+                </button>
+              </div>
+            </div>
+
+            <!-- Dynamic Required Fields & Relationships Form -->
+            <form id="sf-create-form" onsubmit="handleSfRecordCreate(event)" class="rounded-xl bg-white/95 border border-stone-300/70 p-3 space-y-2.5 shadow-2xs">
+              <div id="sf-create-fields" class="space-y-2.5">
+                <!-- Populated dynamically by renderSfCreateForm() -->
+              </div>
+
+              <div id="sf-create-error" class="hidden text-[11px] text-red-600 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5"></div>
+
+              <div class="pt-1 flex items-center justify-between gap-2">
+                <span class="text-[10px] text-slate-400"><span class="text-red-500">*</span> Required fields only</span>
+                <button
+                  type="submit"
+                  class="px-3.5 py-1.5 rounded-lg bg-sr-sage hover:bg-sr-sage-dark text-white text-xs font-semibold shadow-xs transition active:scale-[0.99]"
+                >
+                  Create Record
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- ==================== FAR-RIGHT VERTICAL NAVIGATION RAIL ==================== -->
+    <nav
+      aria-label="Workspace Navigation"
+      class="w-11 bg-slate-100 border-l border-slate-200/90 flex flex-col items-center py-2.5 gap-2 shrink-0 z-30"
+    >
+      <!-- Expand/Collapse Quick Button when drawer is collapsed -->
+      <button
+        id="rail-btn-expand"
+        onclick="toggleDrawerCollapse()"
+        class="hidden w-8 h-8 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center justify-center mb-1 shadow-xs"
+        title="Expand right panel"
+        aria-label="Expand right panel"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+
+      <!-- Rail Item 1: Home -->
+      <button
+        id="rail-home"
+        onclick="navigateHome()"
+        class="w-8 py-3 rounded-lg flex flex-col items-center justify-center gap-1.5 text-[11px] font-medium transition border border-transparent text-slate-600 hover:bg-slate-200/70"
+        title="Return to Home (Prompt + Next Best Step)"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span class="vertical-rail-text">Home</span>
+      </button>
+
+      <!-- Rail Item 2: Plan Your Day (Active by default) -->
+      <button
+        id="rail-plan"
+        onclick="selectDrawerTab('plan')"
+        class="w-8 py-3.5 rounded-lg flex flex-col items-center justify-center gap-1.5 text-[11px] font-medium transition bg-sr-sage text-white shadow-xs"
+        title="Plan Your Day"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        <span class="vertical-rail-text">Plan Your Day</span>
+      </button>
+
+      <!-- Rail Item 3: Sales Actions -->
+      <button
+        id="rail-actions"
+        onclick="selectDrawerTab('actions')"
+        class="w-8 py-3.5 rounded-lg flex flex-col items-center justify-center gap-1.5 text-[11px] font-medium transition text-slate-600 hover:bg-slate-200/70"
+        title="Sales Actions"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span class="vertical-rail-text">Sales Actions</span>
+      </button>
+
+      <!-- Rail Item 4: Order Actions -->
+      <button
+        id="rail-order-actions"
+        onclick="selectDrawerTab('order-actions')"
+        class="w-8 py-3.5 rounded-lg flex flex-col items-center justify-center gap-1.5 text-[11px] font-medium transition text-slate-600 hover:bg-slate-200/70"
+        title="Order Actions"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M9 14l2 2 4-4"/></svg>
+        <span class="vertical-rail-text">Order Actions</span>
+      </button>
+
+      <!-- Rail Item 5: Salesforce -->
+      <button
+        id="rail-salesforce"
+        onclick="selectDrawerTab('salesforce')"
+        class="w-8 py-3.5 rounded-lg flex flex-col items-center justify-center gap-1.5 text-[11px] font-medium transition text-slate-600 hover:bg-slate-200/70"
+        title="Salesforce Related Records"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        <span class="vertical-rail-text">Salesforce</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== + ATTACH OBJECT TABBED MODAL ==================== -->
+  <div id="attach-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-slate-900">Attach Object or File</h3>
+        <button onclick="closeAttachModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" aria-label="Close modal">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="px-5 pt-3 flex gap-2 border-b border-slate-100">
+        <button id="attach-tab-crm" onclick="switchAttachTab('crm')" class="pb-2.5 px-2 text-xs font-semibold border-b-2 border-sr-sage text-sr-sage">
+          Salesforce Records
+        </button>
+        <button id="attach-tab-files" onclick="switchAttachTab('files')" class="pb-2.5 px-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+          Files &amp; Attachments
+        </button>
+      </div>
+
+      <!-- Tab 1: Salesforce CRM Lookup -->
+      <div id="attach-pane-crm" class="p-5 space-y-3">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input
+            id="crm-lookup-input"
+            type="text"
+            oninput="renderLookupResults()"
+            placeholder="Search Accounts, Opportunities, Contacts, Leads..."
+            class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sr-sage/40 focus:border-sr-sage"
+          />
+        </div>
+        <div id="crm-lookup-results" class="max-h-60 overflow-y-auto space-y-1.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Tab 2: Files & Attachments (10 MB, PDF/DOCX/CSV/TXT) -->
+      <div id="attach-pane-files" class="hidden p-5 space-y-3">
+        <label class="block border-2 border-dashed border-slate-300 hover:border-sr-sage rounded-xl p-6 text-center cursor-pointer transition bg-slate-50/60">
+          <input
+            id="file-upload-input"
+            type="file"
+            accept=".pdf,.docx,.csv,.txt"
+            onchange="handleFileUpload(event)"
+            class="hidden"
+          />
+          <svg class="w-7 h-7 text-slate-400 mx-auto mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div class="text-xs font-semibold text-slate-800">Click to upload a document</div>
+          <div class="text-[11px] text-slate-500 mt-1">Supported: PDF, DOCX, CSV, TXT • Max size: 10 MB</div>
+        </label>
+        <div id="file-error-msg" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
+        <div class="pt-1">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Existing Salesforce Files</div>
+          <button onclick="attachChip('File: Acme_Security_Questionnaire.pdf'); closeAttachModal();" class="w-full text-left px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs flex items-center justify-between">
+            <span class="font-medium text-slate-800">Acme_Security_Questionnaire.pdf</span>
+            <span class="text-[11px] text-slate-500">1.4 MB • Attach</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed bottom-4 left-4 z-50 pointer-events-none"></div>
+
+  <!-- ==================== INTERACTIVE APPLICATION LOGIC ==================== -->
+  <script>
+    // ---------- APPLICATION STATE ----------
+    const state = {
+      activeTab: 'plan',           // 'plan' | 'actions' | 'order-actions' | 'salesforce'
+      leftView: 'home',            // 'home' | 'briefing' | 'leads'
+      isDrawerCollapsed: false,    // Collapsible state
+      isDrawerDocked: true,        // Docked (split) vs Undocked (floating overlay)
+      activePlaybookId: 1,
+      activeOrderPlaybookId: null, // Active Order Actions playbook ID
+      activeEntityKey: 'acme',     // Current selected Account / Opportunity / Lead for Order Management
+      orderViewMode: 'alternate',  // 'alternate' (Order Command) | 'standard' (Standard Flow)
+      showOrderStatusPanel: false,
+      chips: ['#AcmeCorp', '> $50K', 'Open Opportunities', 'Leads & Contacts', 'Recent Activity'],
+    };
+
+    // Sales Pipeline Breadcrumb Steps (Fixed Canonical Order)
+    const PIPELINE_STEPS = ['Lead', 'Opportunity', 'Account', 'Products', 'Quote', 'Order'];
+
+    // Order Management Entities (Live CRM Context for any selected Account, Opportunity, Quote, or Lead)
+    const ORDER_ENTITIES = {
+      acme: {
+        key: 'acme',
+        accountName: 'Acme Corp',
+        badge: 'Acme Corp • Opportunity (Closed Won)',
+        dealValue: '$75,000',
+        dealStatus: 'Opportunity: Closed Won',
+        products: 'Enterprise Suite (150 seats) + SSO Pack',
+        quoteId: 'Not Generated',
+        quoteClearance: 'Awaiting Quote',
+        approvalRequired: true,
+        approvalReason: '18% Discount (>15% cap)',
+        approvalStatus: 'Pending Quote',
+        orderId: 'Not Created',
+        orderStatus: 'Not Submitted',
+        stageIndex: 3, // Products completed -> ready for Quote
+        workflow: {
+          generateQuote: 'active',
+          checkClearance: 'pending',
+          submitApprovals: 'pending',
+          submitOrder: 'pending',
+          seeStatus: 'pending',
+        },
+        nbsHeadline: 'Generate CPQ Quote for Acme Corp ($75K Closed Won) & Request Customer PO from Sarah Jenkins',
+        nbsRationale: 'Why: Acme Corp is Closed Won with 150 Enterprise Suite seats + SSO Pack locked in. Generating the Quote now triggers the 18% discount clearance and keeps Q4 booking on track.',
+        emailDesc: 'Send Quote preview & PO request instructions to Sarah Jenkins (VP Procurement)',
+        callDesc: 'Confirm billing contact & start date on 15-min procurement sync',
+        taskDesc: 'Brief Solutions Architect on Acme Corp security questionnaire & onboarding',
+        confidence: '95%',
+        impact: '+$75,000',
+        priority: 'High',
+        customOmSummary: null,
+      },
+      vanguard: {
+        key: 'vanguard',
+        accountName: 'Vanguard Tech',
+        badge: 'Vanguard Tech • Quote Created (Q-2026-8841)',
+        dealValue: '$55,000',
+        dealStatus: 'Quote: Q-2026-8841 (Draft)',
+        products: 'Platform Renewal (110 seats) + 25 Expansion Seats',
+        quoteId: 'Q-2026-8841 (Created ✓)',
+        quoteClearance: 'Pending Pricing & Tax Check',
+        approvalRequired: true,
+        approvalReason: 'Net-60 Payment Terms',
+        approvalStatus: 'Awaiting Clearance',
+        orderId: 'Not Created',
+        orderStatus: 'Not Submitted',
+        stageIndex: 4, // Quote created
+        workflow: {
+          generateQuote: 'done',
+          checkClearance: 'active',
+          submitApprovals: 'pending',
+          submitOrder: 'pending',
+          seeStatus: 'pending',
+        },
+        nbsHeadline: 'Run Quote Clearance on Q-2026-8841 for Vanguard Tech ($55K) & Route Net-60 Approval',
+        nbsRationale: 'Why: Quote Q-2026-8841 is created with PO #VT-4491 attached, but Net-60 terms require automated margin/tax clearance and Finance Controller sign-off before submitting the Order.',
+        emailDesc: 'Confirm tax-exempt certificate & billing entity with Priya Nair',
+        callDesc: 'Sync with Finance Controller on Vanguard Tech Net-60 approval SLA',
+        taskDesc: 'Verify US-West tax code on Vanguard Tech Billing Account',
+        confidence: '93%',
+        impact: '+$55,000',
+        priority: 'High',
+        customOmSummary: null,
+      },
+      apex: {
+        key: 'apex',
+        accountName: 'Apex Labs',
+        badge: 'Apex Labs • Quote Approved (Q-2026-8902)',
+        dealValue: '$92,000',
+        dealStatus: 'Quote: Q-2026-8902 (Approved ✓)',
+        products: 'Multi-Region Core (200 seats) + SOC2 Residency',
+        quoteId: 'Q-2026-8902 (Approved ✓)',
+        quoteClearance: 'Cleared ✓ (Pricing & Tax Verified)',
+        approvalRequired: false,
+        approvalReason: 'Standard Terms',
+        approvalStatus: 'Auto-Approved ✓',
+        orderId: 'Ready to Generate',
+        orderStatus: 'Ready for Order Submission',
+        stageIndex: 4, // Quote fully approved -> ready for Order
+        workflow: {
+          generateQuote: 'done',
+          checkClearance: 'done',
+          submitApprovals: 'done',
+          submitOrder: 'active',
+          seeStatus: 'pending',
+        },
+        nbsHeadline: 'Submit Approved Order for Apex Labs ($92K) — PO #AX-9012 & SOC2 DPA Verified',
+        nbsRationale: 'Why: Quote Q-2026-8902 is 100% cleared and auto-approved with PO #AX-9012 on file. Submitting the Order immediately initiates ERP billing and multi-region tenant provisioning.',
+        emailDesc: 'Send official Order Confirmation & onboarding kickoff timeline to Marcus Bell',
+        callDesc: 'Book 15-min provisioning handoff call with Apex Labs Engineering',
+        taskDesc: 'Verify ERP invoice ID syncs back to Salesforce Order within 15 mins',
+        confidence: '98%',
+        impact: '+$92,000',
+        priority: 'High',
+        customOmSummary: null,
+      },
+      tom_lead: {
+        key: 'tom_lead',
+        accountName: 'Acme Corp (Lead: Tom Vance)',
+        badge: 'Tom Vance • Inbound Lead (Security Signal)',
+        dealValue: '$75,000',
+        dealStatus: 'Lead: Qualified (Linked to Acme)',
+        products: 'Proposed: Enterprise Suite (150 seats) + SSO',
+        quoteId: 'Not Generated (Lead Stage)',
+        quoteClearance: 'Pending Opportunity Link',
+        approvalRequired: true,
+        approvalReason: 'TBD on Quote Creation',
+        approvalStatus: 'Not Started',
+        orderId: 'Not Created',
+        orderStatus: 'Pre-Opportunity',
+        stageIndex: 0, // Lead stage
+        workflow: {
+          generateQuote: 'active',
+          checkClearance: 'pending',
+          submitApprovals: 'pending',
+          submitOrder: 'pending',
+          seeStatus: 'pending',
+        },
+        nbsHeadline: 'Convert Tom Vance Signal & Fast-Track Security Sign-Off for Acme Corp ($75K)',
+        nbsRationale: 'Why: Tom Vance (Director of IT) downloaded the Enterprise Security Whitepaper yesterday. Linking his technical sign-off directly unlocks Acme Corp Quote generation.',
+        emailDesc: 'Follow up with Tom Vance with SOC2 Type II packet & architecture brief',
+        callDesc: 'Schedule 15-min IT security Q&A with Tom Vance & Solutions Architect',
+        taskDesc: 'Associate Tom Vance as Technical Evaluator on Acme Corp Opportunity',
+        confidence: '91%',
+        impact: '+$75,000',
+        priority: 'High',
+        customOmSummary: null,
+      },
+      northstar: {
+        key: 'northstar',
+        accountName: 'Northstar Retail',
+        badge: 'Northstar Retail • Order Submitted (ORD-99241)',
+        dealValue: '$64,000',
+        dealStatus: 'Order: ORD-99241 (Fulfillment)',
+        products: 'Commerce Analytics Pro (120 seats)',
+        quoteId: 'Q-2026-8710 (Converted ✓)',
+        quoteClearance: 'Cleared ✓',
+        approvalRequired: false,
+        approvalReason: 'Standard Terms',
+        approvalStatus: 'Approved ✓',
+        orderId: 'ORD-99241',
+        orderStatus: 'Submitted & Provisioning',
+        stageIndex: 5, // Order submitted
+        workflow: {
+          generateQuote: 'done',
+          checkClearance: 'done',
+          submitApprovals: 'done',
+          submitOrder: 'done',
+          seeStatus: 'active',
+        },
+        nbsHeadline: 'Monitor Fulfillment for Northstar Retail Order ORD-99241 ($64K) — Tenant Go-Live in 48h',
+        nbsRationale: 'Why: Order ORD-99241 is booked and synced to ERP Billing (PO #NS-7782). Tenant provisioning for 120 seats is underway; confirm go-live readiness with Finance & IT.',
+        emailDesc: 'Send live provisioning milestone update to Elena Rostova (Director of Finance)',
+        callDesc: 'Confirm 15-min go-live check-in with Northstar IT & CSM',
+        taskDesc: 'Verify license activation telemetry and close onboarding checklist',
+        confidence: '99%',
+        impact: '$64,000 Booked',
+        priority: 'Normal',
+        customOmSummary: null,
+      },
+    };
+
+    // Curated 8 Sales Actions Playbooks (No "Use Case" prefix)
+    const PLAYBOOKS = [
+      {
+        id: 1,
+        title: '1. Q4 Opportunity Analysis (Acme Corp)',
+        desc: 'Find opportunities over $50K, analyze touchpoints, suggest next steps',
+        playbookLabel: 'Pipeline Acceleration',
+        targetEntityKey: 'acme',
+        prompt: 'Analyze all open opportunities over $50K for Acme Corp, cross-reference with recent inbound lead activity and contact touchpoints, and recommend the simplified next best steps to move the deal forward.',
+        chips: ['#AcmeCorp', '> $50K', 'Open Opportunities', 'Leads & Contacts', 'Recent Activity'],
+        reasoned: {
+          nbsHeadline: 'Schedule Contract Redline Review with Sarah Jenkins & Generate Acme Corp CPQ Quote ($75K)',
+          nbsRationale: 'Acme Corp is Closed Won on commercial scope ($75K) with IT Director Tom Vance downloading the Security Whitepaper yesterday. Generating the Quote and aligning redlines now accelerates booking.',
+          emailDesc: 'Draft Email to Sarah: Propose 15-min redline review meeting referencing recent IT engagement',
+          callDesc: 'Set up 15-min sync with Sarah Jenkins on contract redlines & security review',
+          taskDesc: 'Brief Solutions Architect on Acme Corp security questionnaire requirements',
+          confidence: '94%',
+          impact: '+$75,000',
+          priority: 'High',
+          omSummary: 'Opportunity Intelligence: Acme Corp ($75K) products are finalized. Generate CPQ Quote now to initiate 18% discount clearance.',
+        },
+      },
+      {
+        id: 2,
+        title: '2. Lead Engagement & Touchpoints',
+        desc: 'Analyze recent inbound leads and contact activity for active deals',
+        playbookLabel: 'Lead Engagement',
+        targetEntityKey: 'tom_lead',
+        prompt: 'Inspect all recent inbound lead engagement and whitepaper downloads linked to my open Q4 accounts and identify the highest-leverage technical buyer to contact today.',
+        chips: ['#InboundLeads', 'Security Whitepaper', 'Technical Buyers', 'AcmeCorp'],
+        reasoned: {
+          nbsHeadline: 'Engage IT Director Tom Vance Immediately — Security Whitepaper Download Unblocks $75K Deal',
+          nbsRationale: 'Tom Vance downloaded the Enterprise Security Whitepaper 18 hours ago, signaling active technical evaluation. Converting his inquiry into a formal security sign-off clears Acme Corp for Quote execution.',
+          emailDesc: 'Send Tom Vance SOC2 Type II summary & offer 15-min architecture walkthrough',
+          callDesc: 'Schedule technical security Q&A with Tom Vance & Solutions Architect',
+          taskDesc: 'Link Tom Vance as Technical Evaluator on Acme Corp Opportunity in Salesforce',
+          confidence: '92%',
+          impact: '+$75,000',
+          priority: 'High',
+          omSummary: 'Lead signal matched to Acme Corp ($75K). Convert technical engagement and proceed to Quote Generation.',
+        },
+      },
+      {
+        id: 3,
+        title: '3. Pipeline Forecast & Risk Optimization',
+        desc: 'Assess risk factors, idle deals, and slip probability for deals >$50K',
+        playbookLabel: 'Forecast & Risk',
+        targetEntityKey: 'vanguard',
+        prompt: 'Evaluate my Q4 pipeline over $50K for slip risk, stalled approval gates, and commercial blockers, and rank the fastest interventions to protect forecast attainment.',
+        chips: ['#Q4Forecast', 'Slip Risk', 'VanguardTech', 'Approval SLA'],
+        reasoned: {
+          nbsHeadline: 'De-Risk Vanguard Tech ($55K) — Clear Quote Q-2026-8841 Before Finance Net-60 Cutoff',
+          nbsRationale: 'Vanguard Tech carries the highest near-term slip risk due to unstarted Quote Clearance on Net-60 terms. Running Clearance today keeps Finance Controller approval inside the 4-hour SLA.',
+          emailDesc: 'Send renewal & expansion confirmation summary to Priya Nair (Head of RevOps)',
+          callDesc: 'Align with Finance Controller on Vanguard Tech Net-60 approval path',
+          taskDesc: 'Upload signed PO #VT-4491 and renewal addendum to Quote Q-2026-8841',
+          confidence: '95%',
+          impact: '+$55,000',
+          priority: 'High',
+          omSummary: 'Forecast Risk Alert: Vanguard Tech Quote Q-2026-8841 needs Clearance now to avoid missing Q4 Finance cutoff.',
+        },
+      },
+      {
+        id: 4,
+        title: '4. Key Stakeholder & Decision Maker Mapping',
+        desc: 'Identify VP & C-level buying committee gaps across open deals',
+        playbookLabel: 'Stakeholder Mapping',
+        targetEntityKey: 'acme',
+        prompt: 'Map the buying committee for Acme Corp ($75K), highlight missing executive or procurement touchpoints, and recommend targeted outreach.',
+        chips: ['#AcmeCorp', 'Buying Committee', 'Procurement', 'IT Security'],
+        reasoned: {
+          nbsHeadline: 'Bridge Procurement (Sarah Jenkins) & IT Security (Tom Vance) on Acme Corp ($75K)',
+          nbsRationale: 'Buying committee analysis shows strong Procurement alignment with Sarah Jenkins, but IT Security (Tom Vance) has not yet been looped into the contract redline thread.',
+          emailDesc: 'Send joint Procurement + IT Security kickoff note to Sarah Jenkins & Tom Vance',
+          callDesc: 'Book 20-min joint alignment call with Sarah, Tom, and Solutions Architect',
+          taskDesc: 'Update OpportunityContactRole records for Acme Corp buying committee',
+          confidence: '91%',
+          impact: '+$75,000',
+          priority: 'Medium',
+          omSummary: 'Stakeholder gap identified: Confirm PO owner (Sarah Jenkins) while generating the CPQ Quote for Acme Corp.',
+        },
+      },
+      {
+        id: 5,
+        title: '5. Contract Redline & Procurement Readiness',
+        desc: 'Analyze contract terms, redline bottlenecks, and legal readiness',
+        playbookLabel: 'Contract & Procurement',
+        targetEntityKey: 'vanguard',
+        prompt: 'Review contract terms, non-standard payment clauses, and procurement readiness for Vanguard Tech ($55K) and recommend actions to accelerate sign-off.',
+        chips: ['#VanguardTech', 'Net-60 Terms', 'PO #VT-4491', 'Renewal Addendum'],
+        reasoned: {
+          nbsHeadline: 'Finalize Vanguard Tech Net-60 Commercial Clearance & Lock Renewal Addendum ($55K)',
+          nbsRationale: 'Vanguard Tech PO #VT-4491 and Renewal Addendum are verified. The only remaining procurement gate is clearing the bundled expansion pricing and securing Finance Controller sign-off.',
+          emailDesc: 'Share redline-free Renewal Addendum & Net-60 confirmation with Priya Nair',
+          callDesc: 'Hold 10-min deal desk sync to expedite Finance Controller approval',
+          taskDesc: 'Verify Net-60 justification memo is attached to Quote Q-2026-8841',
+          confidence: '96%',
+          impact: '+$55,000',
+          priority: 'High',
+          omSummary: 'Procurement Readiness: PO & Legal are green. Run Quote Clearance on Q-2026-8841 to unlock Finance routing.',
+        },
+      },
+      {
+        id: 6,
+        title: '6. Cross-Sell & Expansion Discovery',
+        desc: 'Identify upsell seat bundles & add-on modules across active accounts',
+        playbookLabel: 'Expansion Discovery',
+        targetEntityKey: 'vanguard',
+        prompt: 'Analyze seat utilization and add-on fit across my renewal accounts to surface high-probability cross-sell bundles before Order submission.',
+        chips: ['#Expansion', 'Seat Bundle', 'VanguardTech', 'ACV Uplift'],
+        reasoned: {
+          nbsHeadline: 'Lock +25 Expansion Seats (+$8.8K ACV) Inside Vanguard Tech Quote Q-2026-8841',
+          nbsRationale: 'Vanguard Tech RevOps viewed the seat expansion calculator twice this week. Keeping the 25-seat expansion bundled into Quote Q-2026-8841 increases deal value to $55K with zero extra legal cycle.',
+          emailDesc: 'Send ROI breakdown for the 25-seat expansion bundle to Priya Nair',
+          callDesc: 'Confirm final seat count before locking Quote Q-2026-8841 clearance',
+          taskDesc: 'Validate 12% expansion bundle discount against 2026 Pricebook floor',
+          confidence: '90%',
+          impact: '+$8,800 ACV',
+          priority: 'Medium',
+          omSummary: 'Expansion bundled into Q-2026-8841 (110 renewal + 25 expansion seats). Run Quote Clearance to verify margin.',
+        },
+      },
+      {
+        id: 7,
+        title: '7. Account Health & Escalation Review',
+        desc: 'Review support cases, fulfillment milestones, and active risk flags',
+        playbookLabel: 'Account Health',
+        targetEntityKey: 'northstar',
+        prompt: 'Check account health, open support escalations, and active Order fulfillment milestones for Northstar Retail ($64K).',
+        chips: ['#NorthstarRetail', 'Account Health', 'ORD-99241', 'Provisioning'],
+        reasoned: {
+          nbsHeadline: 'Northstar Retail Health Strong — Confirm Order ORD-99241 Provisioning Go-Live ($64K)',
+          nbsRationale: 'Zero open P1/P2 support cases and PO #NS-7782 is invoiced cleanly. Order ORD-99241 is in active Tenant Provisioning with go-live scheduled in 48 hours.',
+          emailDesc: 'Send proactive go-live readiness note to Elena Rostova (Director of Finance)',
+          callDesc: 'Schedule 15-min onboarding handoff with Northstar IT & Customer Success',
+          taskDesc: 'Confirm 120 Commerce Analytics Pro licenses activate on schedule',
+          confidence: '98%',
+          impact: '$64,000 Booked',
+          priority: 'Normal',
+          omSummary: 'Account healthy & Order ORD-99241 active in Fulfillment. Click "See Order Status" to review live provisioning.',
+        },
+      },
+      {
+        id: 8,
+        title: '8. Competitive Intel & Battlecards',
+        desc: 'Win-loss patterns, competitor positioning, and close urgency',
+        playbookLabel: 'Competitive Intel',
+        targetEntityKey: 'apex',
+        prompt: 'Surface competitive displacement risks and winning differentiators for Apex Labs ($92K Multi-Region Rollout) and recommend closing actions.',
+        chips: ['#ApexLabs', 'Competitive Intel', 'SOC2 EU Residency', 'Q-2026-8902'],
+        reasoned: {
+          nbsHeadline: 'Pre-Empt Competitor Counter-Offer — Submit Approved Apex Labs Order ($92K)',
+          nbsRationale: 'Win-loss telemetry shows competitors frequently undercut multi-region deals during the gap between Quote approval and Order submission. Quote Q-2026-8902 is already cleared and PO #AX-9012 is verified—submit the Order immediately.',
+          emailDesc: 'Send multi-region security advantage summary & order confirmation to Marcus Bell',
+          callDesc: 'Confirm immediate provisioning slot with Apex Labs VP Engineering',
+          taskDesc: 'Log competitive win notes (SOC2 EU residency differentiator) in Salesforce',
+          confidence: '97%',
+          impact: '+$92,000',
+          priority: 'High',
+          omSummary: 'Competitive urgency: Quote Q-2026-8902 is fully cleared with PO #AX-9012 attached. Submit Order now to prevent competitor re-engagement.',
+        },
+      },
+    ];
+
+    // Curated 6 Order Management Playbooks for the "Order Actions" tab
+    const ORDER_PLAYBOOKS = [
+      {
+        id: 101,
+        title: '1. Quote Generation & CPQ Sync',
+        desc: 'Build CPQ Quote from Closed Won Opportunity & lock configured SKUs',
+        playbookLabel: 'Order: Quote Generation',
+        targetEntityKey: 'acme',
+        prompt: 'Verify configured products, seat counts, and discount thresholds for Acme Corp ($75K Closed Won) and prepare a clean CPQ Quote package ready for pricing clearance.',
+        chips: ['#AcmeCorp', 'CPQ Quote', '150 Seats + SSO', 'Closed Won'],
+        reasoned: {
+          nbsHeadline: 'Generate CPQ Quote for Acme Corp ($75K) with Pre-Validated SKU & Discount Rules',
+          nbsRationale: 'Order Actions verified 150 Enterprise Suite seats + SSO Pack against the 2026 Enterprise Pricebook. Generating the Quote now auto-flags the 18% discount for fast-track Deal Desk review.',
+          emailDesc: 'Send Quote preview & PO request instructions to Sarah Jenkins',
+          callDesc: 'Confirm billing contact & start date on 10-min procurement call',
+          taskDesc: 'Attach signed MSA to Acme Corp Account before Quote activation',
+          confidence: '97%',
+          impact: '+$75,000',
+          priority: 'High',
+          omSummary: 'CPQ Pre-Check Passed: SKUs and 12-month term validated. Click "Generate Quote" to create the official Quote record and unlock Clearance.',
+        },
+      },
+      {
+        id: 102,
+        title: '2. Pricing, Margin & Tax Clearance',
+        desc: 'Validate pricebook rules, regional tax codes, and margin floor',
+        playbookLabel: 'Order: Quote Clearance',
+        targetEntityKey: 'vanguard',
+        prompt: 'Run pricing floor, bundle discount, and regional tax clearance checks on Vanguard Tech Quote Q-2026-8841 ($55K) and highlight any blockers.',
+        chips: ['#VanguardTech', 'Quote: Q-2026-8841', 'Tax & Margin', 'Clearance'],
+        reasoned: {
+          nbsHeadline: 'Execute Quote Clearance on Vanguard Tech (Q-2026-8841) to Verify Tax & Margin',
+          nbsRationale: 'Bundled renewal (110 seats) + expansion (25 seats) clears the 72% gross margin floor, and US-West tax nexus is confirmed. Running Clearance now moves Q-2026-8841 directly to Finance Net-60 approval.',
+          emailDesc: 'Confirm tax-exempt certificate & billing address with Priya Nair',
+          callDesc: 'Sync with Deal Desk on bundled renewal + expansion pricing structure',
+          taskDesc: 'Verify US-West tax jurisdiction code on Vanguard Tech Billing Account',
+          confidence: '96%',
+          impact: '+$55,000',
+          priority: 'High',
+          omSummary: 'Margin & tax pre-check looks healthy for Q-2026-8841. Run "Quote Clearance" to lock pricing validation and enable Finance routing.',
+        },
+      },
+      {
+        id: 103,
+        title: '3. Deal Desk & Finance Approval Routing',
+        desc: 'Route non-standard discounts, Net-60 terms, and legal exceptions',
+        playbookLabel: 'Order: Approval Routing',
+        targetEntityKey: 'vanguard',
+        prompt: 'Inspect approval policies triggered by Vanguard Tech Quote Q-2026-8841 (Net-60 payment terms) and prepare an executive justification brief for Finance.',
+        chips: ['#VanguardTech', 'Net-60 Terms', 'Finance Approval', 'SLA: 4h'],
+        reasoned: {
+          nbsHeadline: 'Route Vanguard Tech Quote Q-2026-8841 to Finance Controller with Net-60 Justification',
+          nbsRationale: 'Vanguard Tech has a 3-year on-time payment history and +25 seat expansion (+$8.8K ACV). Submitting this justification with the approval request reduces Finance Controller turnaround to under 4 hours.',
+          emailDesc: 'Send Finance Controller concise Net-60 justification & payment history',
+          callDesc: 'Schedule 5-min escalation huddle with Finance if unapproved by EOD',
+          taskDesc: 'Attach PO #VT-4491 and renewal addendum to ProcessInstance approval',
+          confidence: '95%',
+          impact: '+$55,000',
+          priority: 'High',
+          omSummary: 'Approval policy triggered: Net-60 terms require Finance Controller sign-off. Complete Clearance and route approvals to unlock Order submission.',
+        },
+      },
+      {
+        id: 104,
+        title: '4. PO, Billing & Legal Gate Verification',
+        desc: 'Audit Customer PO, MSA/DPA signatures, and tax billing entity',
+        playbookLabel: 'Order: PO & Legal Audit',
+        targetEntityKey: 'apex',
+        prompt: 'Audit PO #AX-9012, signed MSA/SOC2 DPA, and multi-region billing entities for Apex Labs ($92K) to confirm zero fulfillment hold risks.',
+        chips: ['#ApexLabs', 'PO #AX-9012', 'MSA + SOC2 DPA', 'Zero Holds'],
+        reasoned: {
+          nbsHeadline: 'PO #AX-9012 & Legal Docs Verified — Ready to Submit Apex Labs Order ($92K)',
+          nbsRationale: 'All 4 commercial and legal gates passed: PO #AX-9012 matches Quote Q-2026-8902 to the dollar ($92,000), Net-30 terms are standard, and EU/US SOC2 DPA is countersigned.',
+          emailDesc: 'Confirm PO receipt and expected tenant delivery date with Marcus Bell',
+          callDesc: 'Book 15-min handoff call with Apex Labs Procurement & Fulfillment Ops',
+          taskDesc: 'Archive countersigned SOC2 DPA under Apex Labs Account Files',
+          confidence: '99%',
+          impact: '+$92,000',
+          priority: 'High',
+          omSummary: 'All PO, billing entity, and legal signature gates are green. Click "Submit Order" to push Apex Labs ($92K) to Fulfillment.',
+        },
+      },
+      {
+        id: 105,
+        title: '5. Order Submission & ERP Handoff',
+        desc: 'Convert Approved Quote to Order and sync to Billing & ERP',
+        playbookLabel: 'Order: Submit & Sync',
+        targetEntityKey: 'apex',
+        prompt: 'Validate final payload for Apex Labs Approved Quote Q-2026-8902 and prepare idempotent Order submission to Salesforce Order Management & ERP.',
+        chips: ['#ApexLabs', 'Quote: Q-2026-8902', 'Submit Order', 'ERP Sync'],
+        reasoned: {
+          nbsHeadline: 'Submit Approved Quote Q-2026-8902 as Final Order for Apex Labs ($92K)',
+          nbsRationale: 'Quote Q-2026-8902 is locked, cleared, and approved. Submitting the Order now creates the Salesforce Order + OrderItems atomically and dispatches the ERP billing & provisioning event.',
+          emailDesc: 'Send official Order Confirmation & onboarding timeline to Marcus Bell',
+          callDesc: 'Confirm multi-region provisioning window with Apex Labs Engineering',
+          taskDesc: 'Verify ERP invoice ID syncs back to Salesforce Order within 15 mins',
+          confidence: '98%',
+          impact: '+$92,000',
+          priority: 'High',
+          omSummary: 'Ready for Order Submission: Quote Q-2026-8902 is 100% cleared. Click "Submit Order" to generate the Order ID and start provisioning.',
+        },
+      },
+      {
+        id: 106,
+        title: '6. Fulfillment & Provisioning Watch',
+        desc: 'Track active Order status, ERP billing sync, and tenant go-live',
+        playbookLabel: 'Order: Fulfillment Watch',
+        targetEntityKey: 'northstar',
+        prompt: 'Check live fulfillment milestones, ERP invoice sync, and tenant provisioning status for Northstar Retail Order ORD-99241 ($64K).',
+        chips: ['#NorthstarRetail', 'Order: ORD-99241', 'Fulfillment', 'Provisioning'],
+        reasoned: {
+          nbsHeadline: 'Order ORD-99241 On Track — Confirm Northstar Retail Tenant Activation',
+          nbsRationale: 'Order ORD-99241 ($64K) is received and synced with ERP Billing (PO #NS-7782). Tenant provisioning for 120 Commerce Analytics Pro seats is active with go-live scheduled within 48 hours.',
+          emailDesc: 'Send live provisioning milestone update to Elena Rostova (Finance)',
+          callDesc: 'Schedule 15-min go-live confirmation call with Northstar IT & CSM',
+          taskDesc: 'Verify license activation telemetry and mark onboarding complete',
+          confidence: '99%',
+          impact: '$64,000 Booked',
+          priority: 'Normal',
+          omSummary: 'Order ORD-99241 is active in Fulfillment. Use "See Order Status" to inspect real-time Billing, ERP, and Tenant Provisioning stages.',
+        },
+      },
+    ];
+
+    // Live Salesforce Related Records
+    const SALESFORCE_RECORDS = [
+      {
+        entityKey: 'acme',
+        type: 'Opportunity',
+        name: 'Acme Corp - Enterprise Software Upgrade',
+        line1: '$75,000 • Closed Won (Needs Quote)',
+        line2: 'Close Date: Dec 20, 2026 • Probability: 100%',
+        cta: 'Open Opportunity ↗',
+      },
+      {
+        entityKey: 'acme',
+        type: 'Account',
+        name: 'Acme Corp (Parent)',
+        line1: 'ARR: $120,000 • Enterprise Gold',
+        line2: 'Order Ready • Click card to load Order Mgmt',
+        cta: 'Open Account ↗',
+      },
+      {
+        entityKey: 'vanguard',
+        type: 'Quote',
+        name: 'Q-2026-8841 — Vanguard Tech Renewal',
+        line1: '$55,000 • Quote Created • Pending Clearance',
+        line2: 'Net-60 Terms • Approval Required',
+        cta: 'Open Quote ↗',
+      },
+      {
+        entityKey: 'tom_lead',
+        type: 'Lead',
+        name: 'Tom Vance',
+        line1: 'Director of IT Infrastructure',
+        line2: 'Activity: Downloaded Security Whitepaper',
+        cta: 'Open Lead ↗',
+      },
+      {
+        entityKey: 'apex',
+        type: 'Opportunity',
+        name: 'Apex Labs - Multi-Region Rollout',
+        line1: '$92,000 • Quote Q-2026-8902 Approved',
+        line2: 'Ready for Order Submission',
+        cta: 'Open Opportunity ↗',
+      },
+    ];
+
+    // CRM Lookup Dataset for + Attach Object
+    const CRM_LOOKUP_DATA = [
+      { entityKey: 'acme', category: 'Opportunity', label: 'Acme Corp - Enterprise Software Upgrade ($75K • Closed Won)', chip: 'Opportunity: Acme Upgrade' },
+      { entityKey: 'vanguard', category: 'Quote', label: 'Vanguard Tech - Quote Q-2026-8841 ($55K • Pending Clearance)', chip: 'Quote: Q-2026-8841' },
+      { entityKey: 'apex', category: 'Opportunity', label: 'Apex Labs - Multi-Region Rollout ($92K • Quote Approved)', chip: 'Opportunity: Apex Rollout' },
+      { entityKey: 'acme', category: 'Account', label: 'Acme Corp (Parent — Enterprise Gold)', chip: 'Account: Acme Corp' },
+      { entityKey: 'vanguard', category: 'Account', label: 'Vanguard Tech (Enterprise)', chip: 'Account: Vanguard Tech' },
+      { entityKey: 'tom_lead', category: 'Lead', label: 'Tom Vance — Director of IT Infrastructure', chip: 'Lead: Tom Vance' },
+      { entityKey: 'northstar', category: 'Order', label: 'Northstar Retail — Order ORD-99241 (Provisioning)', chip: 'Order: ORD-99241' },
+    ];
+
+    // ---------- RENDERING HELPERS ----------
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderChips() {
+      const container = document.getElementById('prompt-chips');
+      container.innerHTML = state.chips
+        .map(
+          (chip, idx) => `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] font-medium text-slate-700">
+            ${escapeHtml(chip)}
+            <button onclick="removeChip(${idx})" class="text-slate-400 hover:text-slate-700 ml-0.5" aria-label="Remove tag">×</button>
+          </span>
+        `
+        )
+        .join('');
+    }
+
+    function renderPlaybooks() {
+      const list = document.getElementById('playbook-list');
+      if (!list) return;
+      list.innerHTML = PLAYBOOKS.map((pb) => {
+        const isActive = pb.id === state.activePlaybookId;
+        return `
+          <button
+            onclick="selectPlaybook(${pb.id})"
+            class="w-full text-left p-3 rounded-xl border transition ${
+              isActive
+                ? 'bg-emerald-50/70 border-sr-sage shadow-xs'
+                : 'bg-white border-slate-200/80 hover:bg-slate-50'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-900">${escapeHtml(pb.title)}</span>
+              ${
+                isActive
+                  ? '<span class="text-[10px] font-semibold text-sr-sage flex items-center gap-1 shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-sr-sage"></span>Active</span>'
+                  : '<span class="text-[10px] text-slate-400 shrink-0">Ready</span>'
+              }
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1 leading-snug">${escapeHtml(pb.desc)}</p>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderOrderPlaybooks() {
+      const list = document.getElementById('order-playbook-list');
+      if (!list) return;
+      list.innerHTML = ORDER_PLAYBOOKS.map((pb) => {
+        const isActive = pb.id === state.activeOrderPlaybookId;
+        return `
+          <button
+            onclick="selectOrderPlaybook(${pb.id})"
+            class="w-full text-left p-3 rounded-xl border transition ${
+              isActive
+                ? 'bg-emerald-50/70 border-sr-sage shadow-xs'
+                : 'bg-white border-slate-200/80 hover:bg-slate-50'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-900">${escapeHtml(pb.title)}</span>
+              ${
+                isActive
+                  ? '<span class="text-[10px] font-semibold text-sr-sage flex items-center gap-1 shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-sr-sage"></span>Active</span>'
+                  : '<span class="text-[10px] text-slate-400 shrink-0">Ready</span>'
+              }
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1 leading-snug">${escapeHtml(pb.desc)}</p>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderSalesforceRecords() {
+      const countEl = document.getElementById('sf-record-count');
+      if (countEl) countEl.textContent = `${SALESFORCE_RECORDS.length} Records`;
+      const list = document.getElementById('sf-records-list');
+      if (!list) return;
+      list.innerHTML = SALESFORCE_RECORDS.map(
+        (rec) => `
+        <div
+          onclick="selectContextEntity('${rec.entityKey}')"
+          class="p-3 rounded-xl border transition cursor-pointer ${
+            state.activeEntityKey === rec.entityKey
+              ? 'border-sr-sage bg-emerald-50/40 shadow-xs'
+              : 'border-slate-200/80 bg-white hover:border-slate-300'
+          }"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${escapeHtml(rec.type)}</div>
+              <div class="text-xs font-semibold text-slate-900 mt-0.5 leading-snug">${escapeHtml(rec.name)}</div>
+            </div>
+            <button
+              onclick="event.stopPropagation(); openSalesforceLink('${escapeHtml(rec.type + ': ' + rec.name)}')"
+              class="shrink-0 text-[11px] font-medium text-sr-email hover:underline"
+            >
+              ${escapeHtml(rec.cta)}
+            </button>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 space-y-0.5">
+            <div>${escapeHtml(rec.line1)}</div>
+            <div class="text-slate-500">${escapeHtml(rec.line2)}</div>
+          </div>
+        </div>
+      `
+      ).join('');
+    }
+
+    // ---------- QUICK CREATE SALES & ORDER RECORDS (MANDATORY FIELDS + RELATIONSHIPS) ----------
+
+    // Live in-memory relationship store so newly created records immediately appear in lookup dropdowns
+    const SF_OBJECT_STORE = {
+      Account: [
+        { id: '001gK00001ACME01', label: 'Acme Corp (Parent)' },
+        { id: '001gK00001VANG02', label: 'Vanguard Tech' },
+        { id: '001gK00001APEX03', label: 'Apex Labs' },
+        { id: '001gK00001NRTH04', label: 'Northstar Retail' },
+      ],
+      Contact: [
+        { id: '003gK00001SARH01', label: 'Sarah Jenkins (Acme Corp)' },
+        { id: '003gK00001PRIY02', label: 'Priya Nair (Vanguard Tech)' },
+        { id: '003gK00001MARC03', label: 'Marcus Bell (Apex Labs)' },
+      ],
+      Opportunity: [
+        { id: '006gK00001ACME01', label: 'Acme Corp - Enterprise Software Upgrade ($75K)' },
+        { id: '006gK00001VANG02', label: 'Vanguard Tech - Annual Platform Renewal ($55K)' },
+        { id: '006gK00001APEX03', label: 'Apex Labs - Multi-Region Rollout ($92K)' },
+      ],
+      Quote: [
+        { id: '0Q0gK00001VANG01', label: 'Q-2026-8841 — Vanguard Tech Renewal' },
+        { id: '0Q0gK00001APEX02', label: 'Q-2026-8902 — Apex Labs Rollout' },
+      ],
+      Order: [
+        { id: '801gK00001NRTH01', label: 'ORD-99241 — Northstar Retail ($64K)' },
+      ],
+      Product2: [
+        { id: '01tgK00001PROD01', label: 'Enterprise Suite Core (ENT-CORE)' },
+        { id: '01tgK00001PROD02', label: 'Enterprise SSO & Audit Pack (SEC-SSO)' },
+        { id: '01tgK00001PROD03', label: 'Multi-Region Core (MR-CORE)' },
+        { id: '01tgK00001PROD04', label: 'Commerce Analytics Pro (COM-PRO)' },
+      ],
+    };
+
+    const SF_ID_PREFIX = {
+      Account: '001',
+      Contact: '003',
+      Lead: '00Q',
+      Opportunity: '006',
+      Task: '00T',
+      Quote: '0Q0',
+      Order: '801',
+      OrderItem: '802',
+    };
+
+    // Minimalist mandatory field & relationship definitions per Sales / Order object
+    const SF_CREATE_SCHEMAS = {
+      Account: [
+        { name: 'Name', label: 'Account Name', type: 'text', required: true, placeholder: 'e.g., Globex Corporation' },
+        { name: 'Tier', label: 'Account Tier', type: 'select', required: true, options: ['Enterprise Gold', 'Enterprise', 'Mid-Market'] },
+        { name: 'ParentId', label: 'Parent Account (Relationship)', type: 'lookup', lookupObject: 'Account', required: false },
+      ],
+      Contact: [
+        { name: 'FirstName', label: 'First Name', type: 'text', required: true, placeholder: 'e.g., Jordan' },
+        { name: 'LastName', label: 'Last Name', type: 'text', required: true, placeholder: 'e.g., Patel' },
+        { name: 'Email', label: 'Work Email', type: 'email', required: true, placeholder: 'jordan.patel@company.com' },
+        { name: 'AccountId', label: 'Account (Relationship)', type: 'lookup', lookupObject: 'Account', required: true },
+      ],
+      Lead: [
+        { name: 'FirstName', label: 'First Name', type: 'text', required: true, placeholder: 'e.g., Maya' },
+        { name: 'LastName', label: 'Last Name', type: 'text', required: true, placeholder: 'e.g., Lin' },
+        { name: 'Company', label: 'Company', type: 'text', required: true, placeholder: 'e.g., Nimbus Cloud Inc.' },
+        { name: 'Status', label: 'Lead Status', type: 'select', required: true, options: ['Open - Not Contacted', 'Working - Contacted', 'Qualified'] },
+      ],
+      Opportunity: [
+        { name: 'Name', label: 'Opportunity Name', type: 'text', required: true, placeholder: 'e.g., Acme Corp - Q1 Expansion' },
+        { name: 'AccountId', label: 'Account (Relationship)', type: 'lookup', lookupObject: 'Account', required: true },
+        { name: 'ContactId', label: 'Primary Contact (Relationship)', type: 'lookup', lookupObject: 'Contact', required: false },
+        { name: 'Amount', label: 'Amount (USD)', type: 'number', required: true, placeholder: 'e.g., 65000' },
+        { name: 'StageName', label: 'Stage', type: 'select', required: true, options: ['Qualification', 'Proposal/Price Quote', 'Negotiation/Review', 'Closed Won'] },
+        { name: 'CloseDate', label: 'Close Date', type: 'date', required: true, defaultValue: '2026-12-31' },
+      ],
+      Task: [
+        { name: 'Subject', label: 'Task Subject', type: 'text', required: true, placeholder: 'e.g., Follow up on PO signature' },
+        { name: 'WhatId', label: 'Related Opportunity (Relationship)', type: 'lookup', lookupObject: 'Opportunity', required: true },
+        { name: 'Priority', label: 'Priority', type: 'select', required: true, options: ['High', 'Normal'] },
+        { name: 'Status', label: 'Status', type: 'select', required: true, options: ['Not Started', 'In Progress', 'Completed'] },
+      ],
+      Quote: [
+        { name: 'Name', label: 'Quote Name', type: 'text', required: true, placeholder: 'e.g., Q-2026-9015 Acme Enterprise' },
+        { name: 'OpportunityId', label: 'Opportunity (Relationship)', type: 'lookup', lookupObject: 'Opportunity', required: true },
+        { name: 'Status', label: 'Quote Status', type: 'select', required: true, options: ['Draft', 'Needs Review', 'Approved'] },
+        { name: 'ExpirationDate', label: 'Expiration Date', type: 'date', required: true, defaultValue: '2027-01-15' },
+      ],
+      Order: [
+        { name: 'AccountId', label: 'Account (Relationship)', type: 'lookup', lookupObject: 'Account', required: true },
+        { name: 'QuoteId', label: 'Approved Quote (Relationship)', type: 'lookup', lookupObject: 'Quote', required: true },
+        { name: 'PoNumber', label: 'PO Number', type: 'text', required: true, placeholder: 'e.g., PO-2026-5510' },
+        { name: 'EffectiveDate', label: 'Order Start Date', type: 'date', required: true, defaultValue: '2026-12-15' },
+        { name: 'Status', label: 'Order Status', type: 'select', required: true, options: ['Draft', 'Activated'] },
+      ],
+      OrderItem: [
+        { name: 'OrderId', label: 'Order (Relationship)', type: 'lookup', lookupObject: 'Order', required: true },
+        { name: 'Product2Id', label: 'Product / SKU (Relationship)', type: 'lookup', lookupObject: 'Product2', required: true },
+        { name: 'Quantity', label: 'Quantity', type: 'number', required: true, placeholder: 'e.g., 50' },
+        { name: 'UnitPrice', label: 'Unit Price (USD)', type: 'number', required: true, placeholder: 'e.g., 420' },
+      ],
+    };
+
+    let lastCreatedRecord = null;
+
+    function renderSfCreateForm() {
+      const selectEl = document.getElementById('sf-create-object-select');
+      const fieldsEl = document.getElementById('sf-create-fields');
+      const errEl = document.getElementById('sf-create-error');
+      if (!selectEl || !fieldsEl) return;
+
+      errEl.classList.add('hidden');
+      const objType = selectEl.value;
+      const schema = SF_CREATE_SCHEMAS[objType] || [];
+
+      fieldsEl.innerHTML = schema
+        .map((field) => {
+          const reqMark = field.required ? '<span class="text-red-500">*</span>' : '<span class="text-slate-400 font-normal">(Optional)</span>';
+          const inputId = `sf-field-${field.name}`;
+          const baseClass =
+            'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sr-sage/40 focus:border-sr-sage';
+
+          if (field.type === 'lookup') {
+            const records = SF_OBJECT_STORE[field.lookupObject] || [];
+            const opts = [
+              `<option value="">-- Select ${escapeHtml(field.lookupObject)} --</option>`,
+              ...records.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.label)}</option>`),
+            ].join('');
+            return `
+              <div>
+                <label for="${inputId}" class="block text-[11px] font-medium text-slate-700 mb-1">${escapeHtml(field.label)} ${reqMark}</label>
+                <select id="${inputId}" name="${escapeHtml(field.name)}" ${field.required ? 'required' : ''} class="${baseClass}">
+                  ${opts}
+                </select>
+              </div>
+            `;
+          }
+
+          if (field.type === 'select') {
+            const opts = field.options
+              .map((opt) => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`)
+              .join('');
+            return `
+              <div>
+                <label for="${inputId}" class="block text-[11px] font-medium text-slate-700 mb-1">${escapeHtml(field.label)} ${reqMark}</label>
+                <select id="${inputId}" name="${escapeHtml(field.name)}" ${field.required ? 'required' : ''} class="${baseClass}">
+                  ${opts}
+                </select>
+              </div>
+            `;
+          }
+
+          return `
+            <div>
+              <label for="${inputId}" class="block text-[11px] font-medium text-slate-700 mb-1">${escapeHtml(field.label)} ${reqMark}</label>
+              <input
+                id="${inputId}"
+                name="${escapeHtml(field.name)}"
+                type="${escapeHtml(field.type)}"
+                ${field.required ? 'required' : ''}
+                ${field.type === 'number' ? 'min="1" step="any"' : ''}
+                value="${escapeHtml(field.defaultValue || '')}"
+                placeholder="${escapeHtml(field.placeholder || '')}"
+                class="${baseClass}"
+              />
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function handleSfRecordCreate(event) {
+      event.preventDefault();
+      const objType = document.getElementById('sf-create-object-select').value;
+      const schema = SF_CREATE_SCHEMAS[objType] || [];
+      const errEl = document.getElementById('sf-create-error');
+      errEl.classList.add('hidden');
+
+      const values = {};
+      const relSummary = [];
+
+      for (const field of schema) {
+        const el = document.getElementById(`sf-field-${field.name}`);
+        const val = el ? el.value.trim() : '';
+        if (field.required && !val) {
+          errEl.textContent = `Please fill in required field: ${field.label}.`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+        values[field.name] = val;
+        if (field.type === 'lookup' && val) {
+          const match = (SF_OBJECT_STORE[field.lookupObject] || []).find((r) => r.id === val);
+          if (match) relSummary.push(`${field.lookupObject}: ${match.label}`);
+        }
+      }
+
+      // Generate realistic 18-char Salesforce Record ID
+      const prefix = SF_ID_PREFIX[objType] || 'a00';
+      const randSuffix = Math.random().toString(36).substring(2, 10).toUpperCase();
+      const newId = `${prefix}gK0000${randSuffix}`;
+
+      // Build display title & summary lines
+      let displayName = values.Name || values.Subject || '';
+      let line1 = '';
+      let line2 = relSummary.length ? relSummary.join(' • ') : `SF ID: ${newId}`;
+
+      if (objType === 'Account') {
+        displayName = values.Name;
+        line1 = `Tier: ${values.Tier}`;
+      } else if (objType === 'Contact') {
+        displayName = `${values.FirstName} ${values.LastName}`;
+        line1 = values.Email;
+      } else if (objType === 'Lead') {
+        displayName = `${values.FirstName} ${values.LastName}`;
+        line1 = `${values.Company} • ${values.Status}`;
+      } else if (objType === 'Opportunity') {
+        displayName = values.Name;
+        const amt = Number(values.Amount).toLocaleString();
+        line1 = `$${amt} • ${values.StageName} • Close: ${values.CloseDate}`;
+      } else if (objType === 'Task') {
+        displayName = values.Subject;
+        line1 = `${values.Status} • Priority: ${values.Priority}`;
+      } else if (objType === 'Quote') {
+        displayName = values.Name;
+        line1 = `Status: ${values.Status} • Expires: ${values.ExpirationDate}`;
+      } else if (objType === 'Order') {
+        const ordCode = `ORD-${Math.floor(99400 + Math.random() * 500)}`;
+        displayName = `${ordCode} (PO: ${values.PoNumber})`;
+        line1 = `Status: ${values.Status} • Start: ${values.EffectiveDate}`;
+      } else if (objType === 'OrderItem') {
+        const prodMatch = (SF_OBJECT_STORE.Product2 || []).find((p) => p.id === values.Product2Id);
+        const total = (Number(values.Quantity) * Number(values.UnitPrice)).toLocaleString();
+        displayName = prodMatch ? prodMatch.label : 'Order Line Item';
+        line1 = `Qty: ${values.Quantity} × $${Number(values.UnitPrice).toLocaleString()} = $${total}`;
+      }
+
+      // Add to live SF_OBJECT_STORE so subsequent relationship lookups can immediately reference it
+      if (SF_OBJECT_STORE[objType]) {
+        SF_OBJECT_STORE[objType].unshift({ id: newId, label: displayName });
+      }
+
+      // Add to live Related Records list & CRM Attach Lookup
+      const prettyType = objType === 'OrderItem' ? 'Order Item' : objType;
+      SALESFORCE_RECORDS.unshift({
+        entityKey: state.activeEntityKey,
+        type: prettyType,
+        name: displayName,
+        line1,
+        line2,
+        cta: `Open ${prettyType} ↗`,
+      });
+
+      CRM_LOOKUP_DATA.unshift({
+        entityKey: state.activeEntityKey,
+        category: prettyType,
+        label: `${displayName} (${line1})`,
+        chip: `${prettyType}: ${displayName}`,
+      });
+
+      lastCreatedRecord = { id: newId, type: prettyType, name: displayName, rel: line2 };
+
+      // Show confirmation card with "Open in Salesforce ↗" button to add more details
+      document.getElementById('sf-created-title').textContent = `${prettyType} Created`;
+      document.getElementById('sf-created-meta').textContent = `${displayName} (${newId}) • ${line2}`;
+      document.getElementById('sf-created-open-btn').textContent = `Open ${prettyType} in Salesforce ↗`;
+      document.getElementById('sf-created-banner').classList.remove('hidden');
+
+      renderSalesforceRecords();
+      renderSfCreateForm();
+      showToast(`${prettyType} "${displayName}" created in Salesforce. Open in Salesforce to add more fields.`);
+    }
+
+    function openLastCreatedInSalesforce() {
+      if (!lastCreatedRecord) return;
+      openSalesforceLink(`${lastCreatedRecord.type}: ${lastCreatedRecord.name} (${lastCreatedRecord.id}) — Edit Full Details`);
+    }
+
+    function dismissCreatedBanner() {
+      document.getElementById('sf-created-banner').classList.add('hidden');
+    }
+
+    // ---------- ORDER MANAGEMENT & PIPELINE BREADCRUMB RENDERING ----------
+
+    function getOrderCommandMeta(entity) {
+      const catalog = {
+        acme: {
+          billingTerms: 'Net-30 • PO Pending • US-East Tenant',
+          sla: 'Est. Approval SLA: ~3 hrs',
+          approver: 'Deal Desk (18% Discount > 15% cap)',
+          poStatus: 'Awaiting Customer PO',
+          legalStatus: 'MSA Signed ✓ (Redline #2 Pending)',
+          lineItems: [
+            { sku: 'Enterprise Suite Core (ENT-CORE)', qty: '150 seats', term: '12 mo', discount: '18%', net: '$63,000' },
+            { sku: 'Enterprise SSO & Audit Pack (SEC-SSO)', qty: '1 org', term: '12 mo', discount: '10%', net: '$12,000' },
+          ],
+        },
+        vanguard: {
+          billingTerms: 'Net-60 • PO #VT-4491 Attached • US-West',
+          sla: 'Est. Finance SLA: ~4 hrs',
+          approver: 'Finance Controller (Net-60 Terms)',
+          poStatus: 'PO #VT-4491 Verified ✓',
+          legalStatus: 'Renewal Addendum Ready ✓',
+          lineItems: [
+            { sku: 'Platform Annual Renewal (PLT-REN)', qty: '110 seats', term: '12 mo', discount: '8%', net: '$46,200' },
+            { sku: 'Expansion Seat Bundle (PLT-EXP)', qty: '25 seats', term: '12 mo', discount: '12%', net: '$8,800' },
+          ],
+        },
+        apex: {
+          billingTerms: 'Net-30 • PO #AX-9012 Verified • EU + US',
+          sla: 'Instant Fulfillment Sync',
+          approver: 'Auto-Approved (Standard Terms)',
+          poStatus: 'PO #AX-9012 Verified ✓',
+          legalStatus: 'MSA + SOC2 DPA Signed ✓',
+          lineItems: [
+            { sku: 'Multi-Region Core (MR-CORE)', qty: '200 seats', term: '12 mo', discount: '5%', net: '$78,000' },
+            { sku: 'SOC2 Compliance & Residency (COMP-EU)', qty: '2 regions', term: '12 mo', discount: '0%', net: '$14,000' },
+          ],
+        },
+        tom_lead: {
+          billingTerms: 'Draft Estimate • Pending Opportunity Link',
+          sla: 'Convert Lead First',
+          approver: 'TBD on Quote Creation',
+          poStatus: 'Not Requested (Lead Stage)',
+          legalStatus: 'Security Whitepaper Sent',
+          lineItems: [
+            { sku: 'Proposed: Enterprise Suite (ENT-CORE)', qty: '150 seats', term: '12 mo', discount: 'Std', net: '$63,000' },
+            { sku: 'Proposed: SSO & Audit Pack (SEC-SSO)', qty: '1 org', term: '12 mo', discount: 'Std', net: '$12,000' },
+          ],
+        },
+        northstar: {
+          billingTerms: 'Net-30 • PO #NS-7782 Billed • US-Central',
+          sla: 'Provisioning Live',
+          approver: 'Approved ✓',
+          poStatus: 'PO #NS-7782 Invoiced ✓',
+          legalStatus: 'Fully Executed ✓',
+          lineItems: [
+            { sku: 'Commerce Analytics Pro (COM-PRO)', qty: '120 seats', term: '12 mo', discount: '10%', net: '$64,000' },
+          ],
+        },
+      };
+      return catalog[entity.key] || catalog.acme;
+    }
+
+    function setOrderViewMode(mode) {
+      state.orderViewMode = mode;
+      renderOrderManagement();
+    }
+
+    function executePrimaryOrderAction() {
+      const entity = ORDER_ENTITIES[state.activeEntityKey];
+      if (!entity) return;
+      const activeKey = Object.keys(entity.workflow).find((k) => entity.workflow[k] === 'active') || 'seeStatus';
+      executeOrderAction(activeKey);
+    }
+
+    function renderOrderManagement() {
+      const entity = ORDER_ENTITIES[state.activeEntityKey] || ORDER_ENTITIES.acme;
+      const meta = getOrderCommandMeta(entity);
+
+      // 0. Sync View Switcher Buttons, Color Theme & Container Visibility
+      const omCard = document.getElementById('order-management-card');
+      const altBtn = document.getElementById('om-mode-alternate');
+      const stdBtn = document.getElementById('om-mode-standard');
+      const altPane = document.getElementById('om-alternate-view');
+      const stdPane = document.getElementById('om-standard-view');
+
+      if (state.orderViewMode === 'alternate') {
+        altBtn.className = 'px-2.5 py-1 rounded-md transition bg-sr-sage text-white font-semibold shadow-xs';
+        stdBtn.className = 'px-2.5 py-1 rounded-md transition text-slate-600 hover:text-slate-900';
+        omCard.className = 'bg-emerald-50/25 rounded-2xl border border-sr-sage/45 shadow-sm p-4 sm:p-5 space-y-4 transition-colors duration-200';
+        altPane.classList.remove('hidden');
+        stdPane.classList.add('hidden');
+      } else {
+        stdBtn.className = 'px-2.5 py-1 rounded-md transition bg-sr-email text-white font-semibold shadow-xs';
+        altBtn.className = 'px-2.5 py-1 rounded-md transition text-slate-600 hover:text-slate-900';
+        omCard.className = 'bg-blue-50/30 rounded-2xl border border-blue-300/70 shadow-sm p-4 sm:p-5 space-y-4 transition-colors duration-200';
+        stdPane.classList.remove('hidden');
+        altPane.classList.add('hidden');
+      }
+
+      // 1. Update Header & Badges
+      document.getElementById('om-entity-badge').textContent = entity.badge;
+
+      const activeActionKey =
+        Object.keys(entity.workflow).find((k) => entity.workflow[k] === 'active') || 'seeStatus';
+      const actionLabels = {
+        generateQuote: 'Generate Quote',
+        checkClearance: 'Check Quote Clearance',
+        submitApprovals: 'Submit for Approvals',
+        submitOrder: 'Submit Order',
+        seeStatus: 'See Order Status',
+      };
+      const nextTag = document.getElementById('om-next-action-tag');
+      nextTag.textContent = `Next Action: ${actionLabels[activeActionKey]}`;
+      nextTag.className =
+        state.orderViewMode === 'alternate'
+          ? 'hidden sm:inline-flex text-[11px] font-semibold text-sr-sage bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg'
+          : 'hidden sm:inline-flex text-[11px] font-semibold text-sr-email bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-lg';
+
+      // 2. Render Live Sales Pipeline Breadcrumb
+      const breadcrumbEl = document.getElementById('pipeline-breadcrumb');
+      breadcrumbEl.innerHTML = PIPELINE_STEPS.map((step, idx) => {
+        const isDone = idx < entity.stageIndex || (idx === 5 && entity.workflow.seeStatus === 'active');
+        const isCurrent = idx === entity.stageIndex && !isDone;
+        let pillClass = 'bg-white text-slate-400 border-slate-200';
+        let icon = '';
+
+        if (isDone) {
+          pillClass = 'bg-emerald-50 text-emerald-700 border-emerald-200 font-medium';
+          icon = '<span class="mr-1 text-emerald-600">✓</span>';
+        } else if (isCurrent) {
+          pillClass =
+            state.orderViewMode === 'alternate'
+              ? 'bg-sr-sage text-white border-sr-sage font-semibold shadow-xs'
+              : 'bg-sr-email text-white border-sr-email font-semibold shadow-xs';
+        }
+
+        const arrow = idx < PIPELINE_STEPS.length - 1 ? '<span class="text-slate-300 mx-0.5">›</span>' : '';
+        return `<li class="inline-flex items-center"><span class="px-2.5 py-1 rounded-lg border text-[11px] ${pillClass}">${icon}${step}</span>${arrow}</li>`;
+      }).join('');
+
+      const totalSteps = 4;
+      const completedCount = ['generateQuote', 'checkClearance', 'submitApprovals', 'submitOrder'].filter(
+        (k) => entity.workflow[k] === 'done'
+      ).length;
+      const readinessPct = Math.round((completedCount / totalSteps) * 100);
+      document.getElementById('om-readiness-pill').textContent = `Order Readiness: ${readinessPct}%`;
+
+      // 3. Render Standard Flow View
+      const dataGrid = document.getElementById('om-data-grid');
+      dataGrid.innerHTML = `
+        <div class="rounded-xl bg-white border border-slate-200/90 p-3">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Account &amp; Deal</div>
+          <div class="text-xs font-semibold text-slate-900 mt-1 truncate">${escapeHtml(entity.accountName)} (${escapeHtml(entity.dealValue)})</div>
+          <div class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(entity.dealStatus)}</div>
+        </div>
+        <div class="rounded-xl bg-white border border-slate-200/90 p-3">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Products Configured</div>
+          <div class="text-xs font-semibold text-slate-900 mt-1 leading-snug">${escapeHtml(entity.products)}</div>
+        </div>
+        <div class="rounded-xl bg-white border border-slate-200/90 p-3">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Quote &amp; Clearance</div>
+          <div class="text-xs font-semibold text-slate-900 mt-1 truncate">${escapeHtml(entity.quoteId)}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(entity.quoteClearance)}</div>
+        </div>
+        <div class="rounded-xl bg-white border border-slate-200/90 p-3">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Approvals &amp; Order</div>
+          <div class="text-xs font-semibold text-slate-900 mt-1 truncate">${escapeHtml(entity.approvalStatus)}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5 truncate">Order: ${escapeHtml(entity.orderId)}</div>
+        </div>
+      `;
+
+      const workflowDefs = [
+        { key: 'generateQuote', label: 'Generate Quote', sub: 'Create CPQ Quote' },
+        { key: 'checkClearance', label: 'Quote Clearance', sub: 'Pricing & Tax Check' },
+        { key: 'submitApprovals', label: 'Submit Approvals', sub: entity.approvalRequired ? 'Deal Desk / Finance' : 'Auto-Approved' },
+        { key: 'submitOrder', label: 'Submit Order', sub: 'Send to Fulfillment' },
+        { key: 'seeStatus', label: 'See Order Status', sub: 'Live Provisioning' },
+      ];
+
+      const actionButtonsEl = document.getElementById('om-action-buttons');
+      actionButtonsEl.innerHTML = workflowDefs
+        .map((btn) => {
+          const status = entity.workflow[btn.key];
+          let cls = 'bg-slate-50 text-slate-400 border-slate-200 hover:bg-slate-100';
+          let badge = 'Pending';
+
+          if (status === 'done') {
+            cls = 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100/70';
+            badge = 'Done ✓';
+          } else if (status === 'active') {
+            cls = 'bg-sr-email text-white border-sr-email shadow-sm hover:bg-blue-700 ring-2 ring-blue-300/60';
+            badge = 'Next Step';
+          }
+
+          return `
+            <button
+              onclick="executeOrderAction('${btn.key}')"
+              class="text-left rounded-xl border p-3 transition active:scale-[0.98] ${cls}"
+            >
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="text-xs font-semibold leading-tight">${btn.label}</span>
+              </div>
+              <div class="text-[10px] opacity-85 truncate">${escapeHtml(btn.sub)}</div>
+              <div class="mt-2 text-[10px] font-semibold uppercase tracking-wider opacity-90">${badge}</div>
+            </button>
+          `;
+        })
+        .join('');
+
+      // 4. Render Alternate View (Order Command)
+      const gates = [
+        {
+          title: 'Commercial & Quote',
+          detail: entity.quoteId,
+          ok: entity.workflow.generateQuote === 'done',
+          active: entity.workflow.generateQuote === 'active',
+        },
+        {
+          title: 'Pricing & Tax Clearance',
+          detail: entity.quoteClearance,
+          ok: entity.workflow.checkClearance === 'done',
+          active: entity.workflow.checkClearance === 'active',
+        },
+        {
+          title: 'Deal Desk & Approvals',
+          detail: entity.workflow.submitApprovals === 'done' ? entity.approvalStatus : meta.approver,
+          ok: entity.workflow.submitApprovals === 'done',
+          active: entity.workflow.submitApprovals === 'active',
+        },
+        {
+          title: 'Billing, PO & Legal',
+          detail: `${meta.poStatus} • ${meta.legalStatus}`,
+          ok: entity.workflow.submitOrder === 'done' || entity.key === 'apex' || entity.key === 'northstar',
+          active: entity.workflow.submitOrder === 'active',
+        },
+      ];
+
+      const passedGates = gates.filter((g) => g.ok).length;
+      document.getElementById('om-gate-summary').textContent = `${passedGates} of 4 gates cleared`;
+
+      document.getElementById('om-readiness-gates').innerHTML = gates
+        .map((g) => {
+          const iconBg = g.ok
+            ? 'bg-emerald-100 text-emerald-700'
+            : g.active
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-slate-100 text-slate-400';
+          const symbol = g.ok ? '✓' : g.active ? '!' : '•';
+          const border = g.active ? 'border-sr-sage/60 bg-white shadow-xs' : 'border-slate-200/80 bg-white';
+          return `
+            <div class="rounded-lg border p-2.5 flex items-start gap-2.5 ${border}">
+              <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5 ${iconBg}">${symbol}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(g.title)}</div>
+                <div class="text-[11px] text-slate-500 leading-snug mt-0.5">${escapeHtml(g.detail)}</div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      document.getElementById('om-sla-badge').textContent = meta.sla;
+
+      const defaultSummaries = {
+        generateQuote: `Ready to generate CPQ Quote for ${entity.accountName} (${entity.dealValue}) with configured line items.`,
+        checkClearance: `Quote ${entity.quoteId} is created. Run automated pricing, margin, and tax clearance before routing approvals.`,
+        submitApprovals: `Clearance passed. Route to ${meta.approver} to unlock final Order submission.`,
+        submitOrder: `All commercial, clearance, and approval gates are green. Submit final Order to trigger fulfillment.`,
+        seeStatus: `Order ${entity.orderId} is submitted. Track live billing and tenant provisioning status below.`,
+      };
+      document.getElementById('om-guided-summary').textContent =
+        entity.customOmSummary || defaultSummaries[activeActionKey];
+
+      const primaryBtn = document.getElementById('om-primary-cta-btn');
+      document.getElementById('om-primary-cta-label').textContent = actionLabels[activeActionKey];
+      primaryBtn.className =
+        'w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-white shadow-sm transition active:scale-[0.99] flex items-center justify-between gap-2 bg-sr-sage hover:bg-sr-sage-dark';
+
+      document.getElementById('om-compact-milestones').innerHTML = workflowDefs
+        .map((m) => {
+          const st = entity.workflow[m.key];
+          const pill =
+            st === 'done'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : st === 'active'
+              ? 'bg-sr-sage text-white border-sr-sage font-semibold'
+              : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100';
+          return `<button onclick="executeOrderAction('${m.key}')" class="px-2 py-0.5 rounded-md border text-[10px] transition ${pill}">${st === 'done' ? '✓ ' : ''}${m.label}</button>`;
+        })
+        .join('');
+
+      document.getElementById('om-commercial-meta').textContent = `${meta.billingTerms} • Total: ${entity.dealValue}`;
+      document.getElementById('om-line-items-body').innerHTML = meta.lineItems
+        .map((item) => {
+          const highDiscount = parseInt(item.discount, 10) > 15;
+          return `
+            <tr>
+              <td class="py-2 px-3.5 font-medium text-slate-800">${escapeHtml(item.sku)}</td>
+              <td class="py-2 px-3 text-right text-slate-600">${escapeHtml(item.qty)}</td>
+              <td class="py-2 px-3 text-right text-slate-600">${escapeHtml(item.term)}</td>
+              <td class="py-2 px-3 text-right ${highDiscount ? 'text-amber-700 font-semibold' : 'text-slate-600'}">${escapeHtml(item.discount)}</td>
+              <td class="py-2 px-3.5 text-right font-semibold text-slate-900">${escapeHtml(item.net)}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      // 5. Render Inline Order Fulfillment Tracker if open
+      const statusDrawer = document.getElementById('om-order-status-drawer');
+      if (state.showOrderStatusPanel) {
+        statusDrawer.classList.remove('hidden');
+        document.getElementById('om-order-status-title').textContent = `Order Fulfillment Tracker — ${entity.accountName} (${entity.orderId})`;
+        const isSubmitted = entity.workflow.submitOrder === 'done';
+        document.getElementById('om-order-status-steps').innerHTML = [
+          { label: 'Order Received', val: isSubmitted ? 'Completed ✓' : 'Waiting' },
+          { label: 'Billing & ERP Sync', val: isSubmitted ? 'Synced ✓' : 'Waiting' },
+          { label: 'Tenant Provisioning', val: isSubmitted ? 'In Progress' : 'Waiting' },
+          { label: 'Customer Live', val: isSubmitted ? 'Scheduled (48h)' : 'Pending' },
+        ]
+          .map(
+            (s) => `
+            <div class="rounded-lg bg-white border border-slate-200 px-2.5 py-2">
+              <div class="text-[10px] text-slate-400 uppercase font-semibold">${s.label}</div>
+              <div class="text-xs font-semibold text-slate-800 mt-0.5">${s.val}</div>
+            </div>
+          `
+          )
+          .join('');
+      } else {
+        statusDrawer.classList.add('hidden');
+      }
+    }
+
+    function executeOrderAction(actionKey) {
+      const entity = ORDER_ENTITIES[state.activeEntityKey];
+      if (!entity) return;
+
+      entity.customOmSummary = null;
+
+      if (actionKey === 'generateQuote') {
+        const qNum = `Q-2026-${Math.floor(8910 + Math.random() * 80)}`;
+        entity.quoteId = `${qNum} (Created ✓)`;
+        entity.quoteClearance = 'Ready for Clearance Check';
+        entity.stageIndex = Math.max(entity.stageIndex, 4);
+        entity.badge = `${entity.accountName} • Quote Created (${qNum})`;
+        entity.dealStatus = `Quote: ${qNum} (Draft)`;
+        entity.workflow.generateQuote = 'done';
+        entity.workflow.checkClearance = 'active';
+        entity.nbsHeadline = `Run Quote Clearance on ${qNum} for ${entity.accountName} (${entity.dealValue})`;
+        entity.nbsRationale = `Why: ${qNum} has been generated with configured products. Run automated Pricing & Tax Clearance next to verify margin thresholds.`;
+        showToast(`Quote ${qNum} generated for ${entity.accountName}.`);
+      } else if (actionKey === 'checkClearance') {
+        if (entity.workflow.generateQuote !== 'done') {
+          showToast('Please generate a Quote first before running Quote Clearance.');
+          return;
+        }
+        entity.quoteClearance = 'Cleared ✓ (Pricing & Tax Verified)';
+        entity.workflow.checkClearance = 'done';
+        if (entity.approvalRequired) {
+          entity.workflow.submitApprovals = 'active';
+          entity.approvalStatus = 'Ready to Route';
+          entity.nbsHeadline = `Submit ${entity.accountName} Quote for Approvals (${entity.approvalReason})`;
+          entity.nbsRationale = `Why: Quote Clearance passed pricing/tax validation, but ${entity.approvalReason} requires sign-off before submitting the Order.`;
+          showToast(`Quote Clearance passed. Approval routing is next for ${entity.accountName}.`);
+        } else {
+          entity.workflow.submitApprovals = 'done';
+          entity.approvalStatus = 'Auto-Approved ✓';
+          entity.workflow.submitOrder = 'active';
+          entity.nbsHeadline = `Submit Final Order for ${entity.accountName} (${entity.dealValue})`;
+          entity.nbsRationale = `Why: Quote Clearance passed and standard terms were auto-approved. You can submit the final Order immediately.`;
+          showToast(`Quote Clearance passed & auto-approved for ${entity.accountName}.`);
+        }
+      } else if (actionKey === 'submitApprovals') {
+        if (entity.workflow.checkClearance !== 'done') {
+          showToast('Run Quote Clearance first before submitting for approvals.');
+          return;
+        }
+        entity.approvalStatus = 'Approved ✓ (Deal Desk & Finance)';
+        entity.workflow.submitApprovals = 'done';
+        entity.workflow.submitOrder = 'active';
+        entity.orderStatus = 'Ready for Order Submission';
+        entity.nbsHeadline = `Submit Final Order for ${entity.accountName} (${entity.dealValue})`;
+        entity.nbsRationale = `Why: All required approvals (${entity.approvalReason}) are now approved. Submit the Order to start fulfillment and provisioning.`;
+        showToast(`Approvals granted for ${entity.accountName}. Ready to Submit Order.`);
+      } else if (actionKey === 'submitOrder') {
+        if (entity.workflow.submitApprovals !== 'done') {
+          showToast('Complete Quote Clearance and required Approvals before submitting the Order.');
+          return;
+        }
+        const ordNum = `ORD-${Math.floor(99300 + Math.random() * 600)}`;
+        entity.orderId = ordNum;
+        entity.orderStatus = 'Submitted & Provisioning';
+        entity.stageIndex = 5;
+        entity.badge = `${entity.accountName} • Order Submitted (${ordNum})`;
+        entity.dealStatus = `Order: ${ordNum} (Fulfillment)`;
+        entity.workflow.submitOrder = 'done';
+        entity.workflow.seeStatus = 'active';
+        state.showOrderStatusPanel = true;
+        entity.nbsHeadline = `Order ${ordNum} Submitted for ${entity.accountName} — Track Provisioning Status`;
+        entity.nbsRationale = `Why: Order ${ordNum} (${entity.dealValue}) has been pushed to Salesforce Order Management & Billing. Monitor live provisioning below.`;
+        showToast(`Order ${ordNum} submitted to Fulfillment for ${entity.accountName}!`);
+      } else if (actionKey === 'seeStatus') {
+        state.showOrderStatusPanel = !state.showOrderStatusPanel;
+        if (entity.workflow.submitOrder !== 'done') {
+          showToast('Showing pre-submission order status. Submit the Order to activate fulfillment.');
+        }
+      }
+
+      syncNextBestStepFromEntity(entity);
+      renderOrderManagement();
+      renderSalesforceRecords();
+    }
+
+    function hideOrderStatus() {
+      state.showOrderStatusPanel = false;
+      renderOrderManagement();
+    }
+
+    function syncNextBestStepFromEntity(entity, customAttribution) {
+      document.getElementById('nbs-headline').textContent = entity.nbsHeadline;
+      document.getElementById('nbs-rationale').innerHTML = `<strong class="text-slate-800 font-semibold">Why:</strong> ${escapeHtml(
+        entity.nbsRationale.replace(/^Why:\s*/i, '')
+      )}`;
+      document.getElementById('action-email-desc').textContent = entity.emailDesc;
+      document.getElementById('action-call-desc').textContent = entity.callDesc;
+      document.getElementById('action-task-desc').textContent = entity.taskDesc;
+      document.getElementById('nbs-status-pill').textContent =
+        customAttribution || `Grounded in live CRM • ${entity.accountName}`;
+      document.getElementById('nbs-footer').innerHTML = `
+        <span>LLM Confidence: <strong class="text-slate-700">${escapeHtml(entity.confidence)}</strong></span>
+        <span>•</span>
+        <span>Est. Deal Impact: <strong class="text-emerald-700">${escapeHtml(entity.impact)}</strong></span>
+        <span>•</span>
+        <span>Priority: <strong class="text-amber-700">${escapeHtml(entity.priority)}</strong></span>
+        <span>•</span>
+        <span>Updated just now</span>
+      `;
+    }
+
+    function selectContextEntity(entityKey) {
+      const entity = ORDER_ENTITIES[entityKey];
+      if (!entity) return;
+      state.activeEntityKey = entityKey;
+      state.showOrderStatusPanel = entity.workflow.submitOrder === 'done';
+      entity.customOmSummary = null;
+      syncNextBestStepFromEntity(entity);
+      renderOrderManagement();
+      renderSalesforceRecords();
+      showToast(`Loaded Order Management context for ${entity.accountName}.`);
+    }
+
+    // ---------- PLAYBOOK EXECUTION (SALES ACTIONS & ORDER ACTIONS) ----------
+
+    function applyPlaybookReasoning(pb, sourcePrefix) {
+      const entity = ORDER_ENTITIES[pb.targetEntityKey] || ORDER_ENTITIES.acme;
+      state.activeEntityKey = entity.key;
+      state.showOrderStatusPanel = entity.workflow.submitOrder === 'done';
+
+      entity.nbsHeadline = pb.reasoned.nbsHeadline;
+      entity.nbsRationale = pb.reasoned.nbsRationale;
+      entity.emailDesc = pb.reasoned.emailDesc;
+      entity.callDesc = pb.reasoned.callDesc;
+      entity.taskDesc = pb.reasoned.taskDesc;
+      entity.confidence = pb.reasoned.confidence;
+      entity.impact = pb.reasoned.impact;
+      entity.priority = pb.reasoned.priority;
+      entity.customOmSummary = pb.reasoned.omSummary;
+
+      syncNextBestStepFromEntity(entity, `${sourcePrefix}: ${pb.playbookLabel} • ${entity.accountName}`);
+      renderOrderManagement();
+      renderSalesforceRecords();
+    }
+
+    function selectPlaybook(id) {
+      const pb = PLAYBOOKS.find((p) => p.id === id);
+      if (!pb) return;
+      state.activePlaybookId = id;
+      state.activeOrderPlaybookId = null;
+      document.getElementById('prompt-textarea').value = pb.prompt;
+      document.getElementById('active-playbook-label').textContent = `Playbook: ${pb.playbookLabel}`;
+      document.getElementById('header-breadcrumb-active').textContent = pb.playbookLabel;
+      state.chips = [...pb.chips];
+      renderChips();
+      renderPlaybooks();
+      renderOrderPlaybooks();
+      navigateHome();
+      applyPlaybookReasoning(pb, 'Sales Action');
+      showToast(`Ran "${pb.title}" — updated Next Best Step & Order Management.`);
+    }
+
+    function selectOrderPlaybook(id) {
+      const pb = ORDER_PLAYBOOKS.find((p) => p.id === id);
+      if (!pb) return;
+      state.activeOrderPlaybookId = id;
+      state.activePlaybookId = null;
+      document.getElementById('prompt-textarea').value = pb.prompt;
+      document.getElementById('active-playbook-label').textContent = `Playbook: ${pb.playbookLabel}`;
+      document.getElementById('header-breadcrumb-active').textContent = pb.playbookLabel;
+      state.chips = [...pb.chips];
+      renderChips();
+      renderPlaybooks();
+      renderOrderPlaybooks();
+      navigateHome();
+      applyPlaybookReasoning(pb, 'Order Action');
+      showToast(`Ran Order Action "${pb.title}" — updated Next Best Step & Order Management.`);
+    }
+
+    // ---------- NAVIGATION & DRAWER CONTROLS ----------
+
+    function navigateHome() {
+      state.leftView = 'home';
+      document.getElementById('view-home').classList.remove('hidden');
+      document.getElementById('view-briefing').classList.add('hidden');
+      document.getElementById('view-leads').classList.add('hidden');
+      updateRailHighlights();
+    }
+
+    function openInPanelView(viewName) {
+      state.leftView = viewName;
+      document.getElementById('view-home').classList.add('hidden');
+      document.getElementById('view-briefing').classList.toggle('hidden', viewName !== 'briefing');
+      document.getElementById('view-leads').classList.toggle('hidden', viewName !== 'leads');
+      updateRailHighlights();
+    }
+
+    function loadDealIntoPrompt(accountName) {
+      const map = {
+        'Acme Corp': 'acme',
+        'Vanguard Tech': 'vanguard',
+        'Apex Labs': 'apex',
+      };
+      const entityKey = map[accountName] || 'acme';
+      document.getElementById('prompt-textarea').value = `Analyze open opportunities, recent touchpoints, and Order Management blockers for ${accountName}, and recommend the fastest path to close and submit the Order.`;
+      state.chips = [`#${accountName.replace(/\s+/g, '')}`, 'Order Readiness', 'Live CRM'];
+      renderChips();
+      navigateHome();
+      selectContextEntity(entityKey);
+    }
+
+    function selectDrawerTab(tab) {
+      if (state.isDrawerCollapsed) {
+        state.isDrawerCollapsed = false;
+        applyDrawerLayout();
+      } else if (state.activeTab === tab) {
+        // Clicking the already active tab collapses the drawer
+        state.isDrawerCollapsed = true;
+        applyDrawerLayout();
+        return;
+      }
+
+      state.activeTab = tab;
+      document.getElementById('drawer-plan').classList.toggle('hidden', tab !== 'plan');
+      document.getElementById('drawer-actions').classList.toggle('hidden', tab !== 'actions');
+      document.getElementById('drawer-order-actions').classList.toggle('hidden', tab !== 'order-actions');
+      document.getElementById('drawer-salesforce').classList.toggle('hidden', tab !== 'salesforce');
+      updateRailHighlights();
+    }
+
+    function updateRailHighlights() {
+      const tabs = ['plan', 'actions', 'order-actions', 'salesforce'];
+      tabs.forEach((t) => {
+        const btn = document.getElementById(`rail-${t}`);
+        if (!btn) return;
+        const isActive = !state.isDrawerCollapsed && state.activeTab === t;
+        btn.className = isActive
+          ? 'w-8 py-3.5 rounded-lg flex flex-col items-center justify-center gap-1.5 text-[11px] font-medium transition bg-sr-sage text-white shadow-xs'
+          : 'w-8 py-3.5 rounded-lg flex flex-col items-center justify-center gap-1.5 text-[11px] font-medium transition text-slate-600 hover:bg-slate-200/70';
+      });
+
+      const homeBtn = document.getElementById('rail-home');
+      if (homeBtn) {
+        homeBtn.className =
+          state.leftView === 'home'
+            ? 'w-8 py-3 rounded-lg flex flex-col items-center justify-center gap-1.5 text-[11px] font-semibold transition border border-sr-sage/40 bg-emerald-50/70 text-sr-sage'
+            : 'w-8 py-3 rounded-lg flex flex-col items-center justify-center gap-1.5 text-[11px] font-medium transition border border-transparent text-slate-600 hover:bg-slate-200/70';
+      }
+    }
+
+    function toggleDrawerCollapse() {
+      state.isDrawerCollapsed = !state.isDrawerCollapsed;
+      applyDrawerLayout();
+    }
+
+    function toggleDockMode() {
+      state.isDrawerDocked = !state.isDrawerDocked;
+      applyDrawerLayout();
+      showToast(state.isDrawerDocked ? 'Right panel docked side-by-side.' : 'Right panel undocked as floating overlay.');
+    }
+
+    function applyDrawerLayout() {
+      const drawer = document.getElementById('right-drawer');
+      const expandBtn = document.getElementById('rail-btn-expand');
+      const modeBadge = document.getElementById('drawer-mode-badge');
+      const dockLabel = document.getElementById('dock-btn-label');
+
+      if (state.isDrawerCollapsed) {
+        drawer.classList.add('hidden');
+        expandBtn.classList.remove('hidden');
+      } else {
+        drawer.classList.remove('hidden');
+        expandBtn.classList.add('hidden');
+
+        if (state.isDrawerDocked) {
+          drawer.className = 'drawer-transition bg-white border-l border-slate-200/90 flex flex-col shrink-0 h-full w-[340px] lg:w-[370px] z-20';
+          modeBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-sr-sage"></span>Docked Panel';
+          dockLabel.textContent = 'Undock';
+        } else {
+          drawer.className = 'drawer-transition bg-white border border-slate-300 shadow-2xl rounded-l-2xl flex flex-col h-[calc(100%-16px)] w-[360px] absolute right-12 top-2 z-40';
+          modeBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>Floating Overlay';
+          dockLabel.textContent = 'Dock';
+        }
+      }
+      updateRailHighlights();
+    }
+
+    // ---------- PROMPT, AGENT & ATTACH OBJECT HANDLERS ----------
+
+    function runAIAgent() {
+      const promptText = document.getElementById('prompt-textarea').value.trim();
+      const includeSf = document.getElementById('chk-include-sf').checked;
+      const btnText = document.getElementById('run-btn-text');
+
+      if (!promptText) {
+        showToast('Enter a prompt or select a Sales/Order Action first.');
+        return;
+      }
+
+      btnText.textContent = 'Reasoning...';
+      setTimeout(() => {
+        btnText.textContent = 'Run AI Agent';
+
+        // Match entity from prompt keywords if user typed a custom query
+        const lower = promptText.toLowerCase();
+        if (lower.includes('vanguard')) state.activeEntityKey = 'vanguard';
+        else if (lower.includes('apex')) state.activeEntityKey = 'apex';
+        else if (lower.includes('northstar')) state.activeEntityKey = 'northstar';
+        else if (lower.includes('tom vance')) state.activeEntityKey = 'tom_lead';
+        else if (lower.includes('acme')) state.activeEntityKey = 'acme';
+
+        const activeOrderPb = ORDER_PLAYBOOKS.find((p) => p.id === state.activeOrderPlaybookId);
+        const activeSalesPb = PLAYBOOKS.find((p) => p.id === state.activePlaybookId);
+
+        if (activeOrderPb && promptText === activeOrderPb.prompt) {
+          applyPlaybookReasoning(activeOrderPb, 'Order Action');
+        } else if (activeSalesPb && promptText === activeSalesPb.prompt) {
+          applyPlaybookReasoning(activeSalesPb, 'Sales Action');
+        } else {
+          const entity = ORDER_ENTITIES[state.activeEntityKey] || ORDER_ENTITIES.acme;
+          entity.customOmSummary = null;
+          syncNextBestStepFromEntity(
+            entity,
+            includeSf ? `Grounded in live CRM • ${entity.accountName}` : 'Prompt-only reasoning (CRM sync off)'
+          );
+          renderOrderManagement();
+          renderSalesforceRecords();
+        }
+
+        showToast(
+          includeSf
+            ? 'Agent updated Next Best Step, Order Management & Related Records.'
+            : 'Agent updated Next Best Step (Salesforce data sync disabled).'
+        );
+      }, 450);
+    }
+
+    function triggerQuickAction(type) {
+      const entity = ORDER_ENTITIES[state.activeEntityKey] || ORDER_ENTITIES.acme;
+      if (type === 'email') showToast(`Draft email prepared for ${entity.accountName}.`);
+      else if (type === 'call') showToast(`Calendar invite drafted for ${entity.accountName}.`);
+      else if (type === 'task') showToast(`Salesforce task assigned for ${entity.accountName}.`);
+    }
+
+    function toggleTaskSync(checkbox) {
+      showToast(checkbox.checked ? 'Task marked complete & synced to Salesforce.' : 'Task reopened in Salesforce.');
+    }
+
+    function openSalesforceLink(label) {
+      showToast(`Opening "${label}" in Salesforce Lightning...`);
+    }
+
+    function openAttachModal() {
+      document.getElementById('attach-modal').classList.remove('hidden');
+      switchAttachTab('crm');
+      renderLookupResults();
+      setTimeout(() => document.getElementById('crm-lookup-input').focus(), 40);
+    }
+
+    function closeAttachModal() {
+      document.getElementById('attach-modal').classList.add('hidden');
+      document.getElementById('file-error-msg').classList.add('hidden');
+    }
+
+    function switchAttachTab(tab) {
+      const crmTab = document.getElementById('attach-tab-crm');
+      const filesTab = document.getElementById('attach-tab-files');
+      const crmPane = document.getElementById('attach-pane-crm');
+      const filesPane = document.getElementById('attach-pane-files');
+
+      if (tab === 'crm') {
+        crmTab.className = 'pb-2.5 px-2 text-xs font-semibold border-b-2 border-sr-sage text-sr-sage';
+        filesTab.className = 'pb-2.5 px-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+        crmPane.classList.remove('hidden');
+        filesPane.classList.add('hidden');
+      } else {
+        filesTab.className = 'pb-2.5 px-2 text-xs font-semibold border-b-2 border-sr-sage text-sr-sage';
+        crmTab.className = 'pb-2.5 px-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+        filesPane.classList.remove('hidden');
+        crmPane.classList.add('hidden');
+      }
+    }
+
+    function renderLookupResults() {
+      const q = (document.getElementById('crm-lookup-input').value || '').toLowerCase().trim();
+      const results = CRM_LOOKUP_DATA.filter(
+        (item) => item.label.toLowerCase().includes(q) || item.category.toLowerCase().includes(q)
+      );
+      const container = document.getElementById('crm-lookup-results');
+      if (!results.length) {
+        container.innerHTML = '<div class="text-xs text-slate-400 text-center py-6">No matching Salesforce records found.</div>';
+        return;
+      }
+      container.innerHTML = results
+        .map(
+          (item) => `
+          <button
+            onclick="attachChip('${escapeHtml(item.chip)}', '${escapeHtml(item.entityKey)}'); closeAttachModal();"
+            class="w-full text-left px-3 py-2 rounded-xl border border-slate-200 hover:border-sr-sage hover:bg-emerald-50/40 transition flex items-center justify-between gap-2"
+          >
+            <div class="min-w-0">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${escapeHtml(item.category)}</div>
+              <div class="text-xs font-medium text-slate-800 truncate">${escapeHtml(item.label)}</div>
+            </div>
+            <span class="text-[11px] font-semibold text-sr-sage shrink-0">+ Pin</span>
+          </button>
+        `
+        )
+        .join('');
+    }
+
+    function attachChip(label, entityKey) {
+      if (!state.chips.includes(label)) {
+        state.chips.push(label);
+        renderChips();
+      }
+      if (entityKey && ORDER_ENTITIES[entityKey]) {
+        selectContextEntity(entityKey);
+      } else {
+        showToast(`Attached "${label}" to prompt context.`);
+      }
+    }
+
+    function removeChip(idx) {
+      state.chips.splice(idx, 1);
+      renderChips();
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      const errBox = document.getElementById('file-error-msg');
+      errBox.classList.add('hidden');
+      if (!file) return;
+
+      const allowedExts = ['pdf', 'docx', 'csv', 'txt'];
+      const ext = file.name.split('.').pop().toLowerCase();
+      const maxSize = 10 * 1024 * 1024; // 10 MB
+
+      if (!allowedExts.includes(ext)) {
+        errBox.textContent = 'Unsupported file format. Please upload PDF, DOCX, CSV, or TXT.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (file.size > maxSize) {
+        errBox.textContent = 'File exceeds the 10 MB maximum size limit.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      attachChip(`File: ${file.name}`);
+      closeAttachModal();
+      event.target.value = '';
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'mb-2 px-3.5 py-2 rounded-xl bg-sr-navy text-white text-xs font-medium shadow-lg border border-white/10 transition opacity-100';
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.remove(), 220);
+      }, 2800);
+    }
+
+    // ---------- INITIALIZATION ----------
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        renderChips();
+        renderPlaybooks();
+        renderOrderPlaybooks();
+        renderSalesforceRecords();
+        renderSfCreateForm();
+        syncNextBestStepFromEntity(ORDER_ENTITIES[state.activeEntityKey]);
+        renderOrderManagement();
+        applyDrawerLayout();
+      } catch (err) {
+        console.error('Sales Rocket init error:', err);
+      }
+    });
+  </script>
+</body>
+</html>
