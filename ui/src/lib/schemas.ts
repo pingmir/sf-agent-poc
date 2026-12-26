@@ -30,6 +30,29 @@ export const PlanSchema = z.object({
 });
 export type Plan = z.infer<typeof PlanSchema>;
 
+// What the model is asked for: lenient on length, clock times and format. llm/sanitize.ts normalises it
+// to the strict schemas above, so a long sentence or "94 %" no longer discards the whole answer.
+export const RawNextBestStepSchema = z.object({
+  nbsHeadline: z.string(),
+  nbsRationale: z.string(),
+  emailDesc: z.string(),
+  callDesc: z.string(),
+  taskDesc: z.string(),
+  confidence: z.string(),
+  impact: z.string(),
+  priority: z.string(),
+  omSummary: z.string(),
+});
+export type RawNextBestStep = z.infer<typeof RawNextBestStepSchema>;
+
+export const RawPlanSchema = z.object({
+  focus: z.string(),
+  priorities: z.array(z.object({ title: z.string(), detail: z.string(), recordId: z.string().optional() })),
+  tasks: z.array(z.string()),
+  watchlist: z.array(z.object({ label: z.string(), note: z.string(), recordId: z.string().optional() })),
+});
+export type RawPlan = z.infer<typeof RawPlanSchema>;
+
 export const ReasonRequestSchema = z.object({
   prompt: z.string().trim().min(1).max(4000),
   attachedRecordIds: z.array(SfIdSchema).max(10).default([]),

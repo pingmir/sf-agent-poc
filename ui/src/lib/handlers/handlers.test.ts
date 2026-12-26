@@ -53,9 +53,16 @@ describe("init", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(JSON.parse(((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body) as string).batchRequests).toHaveLength(6);
   });
-  it("degrades to counts when the model output breaks a rule (clock time)", async () => {
+  it("redacts clock times from the model output instead of discarding the plan", async () => {
     const fetchImpl = vi.fn(async () => sfJson({ results: Array(6).fill({ statusCode: 200, result: { records: [] } }) }));
-    const bad = { ...PLAN, focus: "Call Acme at 3:30 pm" };
+    const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never, model: () => jsonModel({ ...PLAN, focus: "Call Acme at 3:30 pm" }) }));
+    const body = await res.json();
+    expect(body.plan.focus).toBe("Call Acme at soon");
+    expect(body.planError).toBeUndefined();
+  });
+  it("degrades to counts when the model output lacks required content", async () => {
+    const fetchImpl = vi.fn(async () => sfJson({ results: Array(6).fill({ statusCode: 200, result: { records: [] } }) }));
+    const bad = { ...PLAN, focus: "  " };
     const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never, model: () => jsonModel(bad) }));
     const body = await res.json();
     expect(body.plan).toBeNull();

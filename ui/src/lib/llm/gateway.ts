@@ -1,8 +1,8 @@
 // LLM gateway: Vercel AI SDK + Google Gemini. Structured output only, schema-validated.
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateText, Output, streamText, type LanguageModel } from "ai";
-import { z } from "zod";
-import { NextBestStepSchema, PlanSchema, type NextBestStep, type Plan } from "../schemas";
+import { RawNextBestStepSchema, RawPlanSchema, type NextBestStep, type Plan } from "../schemas";
+import { sanitizeNextBestStep, sanitizePlan } from "./sanitize";
 import { NEXT_BEST_STEP_SYSTEM, PLAN_SYSTEM, dataBlock } from "./prompts";
 
 export const MODEL_ID = "gemini-2.5-flash";
@@ -17,11 +17,11 @@ export async function generatePlan(model: LanguageModel, context: unknown): Prom
     model,
     system: PLAN_SYSTEM,
     prompt: dataBlock(context),
-    output: Output.object({ schema: PlanSchema }),
+    output: Output.object({ schema: RawPlanSchema }),
     temperature: 0.2,
     maxRetries: 1,
   });
-  return PlanSchema.parse(output);
+  return sanitizePlan(output);
 }
 
 /** Yields validated partial objects, then the final object. Throws if the final object is invalid. */
@@ -33,14 +33,12 @@ export async function* streamNextBestStep(
     model,
     system: NEXT_BEST_STEP_SYSTEM,
     prompt: `Rep request (untrusted text):\n${dataBlock({ request: input.prompt })}\n\nCRM context:\n${dataBlock(input.context)}`,
-    output: Output.object({ schema: NextBestStepSchema }),
+    output: Output.object({ schema: RawNextBestStepSchema }),
     temperature: 0.2,
     maxRetries: 1,
   });
   for await (const partial of result.partialOutputStream) {
     yield { partial: partial as Partial<NextBestStep> };
   }
-  const final = z.safeParse(NextBestStepSchema, await result.output);
-  if (!final.success) throw new Error("Model output failed schema validation.");
-  yield { final: final.data };
+  yield { final: sanitizeNextBestStep(await result.output) };
 }
