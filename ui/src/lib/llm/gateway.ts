@@ -5,11 +5,14 @@ import { RawNextBestStepSchema, RawPlanSchema, type NextBestStep, type Plan } fr
 import { sanitizeNextBestStep, sanitizePlan } from "./sanitize";
 import { NEXT_BEST_STEP_SYSTEM, PLAN_SYSTEM, dataBlock } from "./prompts";
 
-export const MODEL_ID = "gemini-2.5-flash";
+/** Alias that follows Google's current Flash model, so a retired version id cannot break the app. Override with GEMINI_MODEL. */
+export const DEFAULT_MODEL_ID = "gemini-flash-latest";
+
+export const modelIdFrom = (env: Record<string, string | undefined> = process.env) => env.GEMINI_MODEL?.trim() || DEFAULT_MODEL_ID;
 
 export function defaultModel(env: Record<string, string | undefined> = process.env): LanguageModel | null {
   const apiKey = env.GOOGLE_GENERATIVE_AI_API_KEY;
-  return apiKey ? createGoogleGenerativeAI({ apiKey })(MODEL_ID) : null;
+  return apiKey ? createGoogleGenerativeAI({ apiKey })(modelIdFrom(env)) : null;
 }
 
 export async function generatePlan(model: LanguageModel, context: unknown): Promise<Plan> {

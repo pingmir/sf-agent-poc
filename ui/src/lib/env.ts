@@ -8,6 +8,8 @@ const schema = z.object({
   /** Login host: login.salesforce.com, test.salesforce.com or a My Domain URL. */
   AUTH_SALESFORCE_ISSUER: z.string().url().default("https://login.salesforce.com"),
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
+  /** Gemini model id. Optional; defaults to the `gemini-flash-latest` alias (see llm/gateway.ts). */
+  GEMINI_MODEL: z.string().min(1).optional(),
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
 });

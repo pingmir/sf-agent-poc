@@ -68,6 +68,15 @@ describe("init", () => {
     expect(body.plan).toBeNull();
     expect(body.planError).toBeTruthy();
   });
+  it("names failed Salesforce queries instead of showing silent zeros", async () => {
+    const bad = { statusCode: 400, result: [{ errorCode: "MALFORMED_QUERY", message: "x" }] };
+    const ok = { statusCode: 200, result: { records: [] } };
+    const fetchImpl = vi.fn(async () => sfJson({ results: [bad, ok, ok, ok, ok, ok] }));
+    const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never, model: () => jsonModel(PLAN) }));
+    const body = await res.json();
+    expect(body.plan).toBeNull();
+    expect(body.planError).toContain("opportunities MALFORMED_QUERY");
+  });
   it("maps an expired Salesforce session to 401", async () => {
     const fetchImpl = vi.fn(async () => sfJson([{ errorCode: "INVALID_SESSION_ID", message: "x" }], 401));
     const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never }));
