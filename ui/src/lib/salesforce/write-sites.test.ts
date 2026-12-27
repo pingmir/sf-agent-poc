@@ -24,14 +24,20 @@ describe("Salesforce write sites", () => {
   it("never uses PUT, PATCH or DELETE", () => {
     expect(where(/method:\s*["'](PUT|PATCH|DELETE)["']/)).toEqual([]);
   });
-  it("only upload.ts touches sobjects/ContentVersion paths", () => {
-    expect(where(/\/sobjects\//)).toEqual(["lib/salesforce/upload.ts"]);
+  it("only upload.ts and create.ts touch /sobjects/ paths", () => {
+    expect(where(/\/sobjects\//).sort()).toEqual(["lib/salesforce/create.ts", "lib/salesforce/upload.ts"]);
+  });
+  it("only order-command.ts targets the Apex REST service", () => {
+    expect(where(/apex:\s*true/)).toEqual(["lib/salesforce/order-command.ts"]);
+    expect(where(/services\/apexrest/)).toEqual(["lib/salesforce/http.ts"]);
   });
   it("POST to Salesforce is limited to the read-only client, the upload and the token endpoint", () => {
     expect(where(/method:\s*["']POST["']/).sort()).toEqual(
       [
         "lib/api-client.ts", // browser -> our own BFF routes, never Salesforce
         "lib/salesforce/client.ts",
+        "lib/salesforce/create.ts",
+        "lib/salesforce/order-command.ts",
         "lib/salesforce/upload.ts",
         "lib/sf-oauth.ts",
       ].sort(),
@@ -43,5 +49,17 @@ describe("Salesforce write sites", () => {
     const handler = files.find((f) => f.path === "lib/handlers/files.ts")!;
     expect(handler.text).toMatch(/confirmed/);
     expect(handler.text).toMatch(/NOT_CONFIRMED/);
+  });
+  it("each write has exactly one caller and that handler requires confirmation and an Idempotency-Key", () => {
+    const calls: [RegExp, string, string][] = [
+      [/createSalesforceRecord\(/, "lib/salesforce/create.ts", "lib/handlers/records.ts"],
+      [/callOrderCommand\(/, "lib/salesforce/order-command.ts", "lib/handlers/order-command.ts"],
+    ];
+    for (const [re, home, handlerPath] of calls) {
+      expect(where(re).filter((p) => p !== home)).toEqual([handlerPath]);
+      const text = files.find((f) => f.path === handlerPath)!.text;
+      expect(text).toMatch(/confirmed: true/);
+      expect(text).toMatch(/IDEMPOTENCY_KEY/);
+    }
   });
 });

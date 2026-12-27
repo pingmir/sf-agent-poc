@@ -5,31 +5,22 @@ import { isDemoMode } from "@/lib/config";
 import { SF_CREATE_SCHEMAS, SF_OBJECT_STORE } from "@/lib/mock-data";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { SfLink } from "../ui/SfLink";
+import { LiveQuickCreate } from "./LiveQuickCreate";
 
 const OBJECTS = Object.keys(SF_CREATE_SCHEMAS);
 const input =
   "w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 focus:border-sr-sage focus:outline-none focus:ring-1 focus:ring-sr-sage";
 
 export function QuickCreateRecord() {
+  return isDemoMode ? <DemoQuickCreate /> : <LiveQuickCreate />;
+}
+
+function DemoQuickCreate() {
   const { createSfRecord, lastCreated, dismissCreated, lookupExtras } = useWorkspaceStore();
   const [objectType, setObjectType] = useState(OBJECTS[0]);
   const [error, setError] = useState<string | null>(null);
   const [formKey, setFormKey] = useState(0);
   const schema = SF_CREATE_SCHEMAS[objectType];
-
-  if (!isDemoMode) {
-    return (
-      <section aria-labelledby="qc-heading" className="rounded-xl bg-sr-create p-3">
-        <h3 id="qc-heading" className="text-xs font-semibold text-slate-900">
-          Create Record
-        </h3>
-        <p className="mt-1 text-[11px] text-slate-600">
-          Creating Salesforce records from the console is not enabled yet. It needs an approval step before any write.
-          Create records in Salesforce for now.
-        </p>
-      </section>
-    );
-  }
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

@@ -77,6 +77,8 @@ export interface ContextRecord {
   type: string;
   name: string;
   detail: string;
+  /** SystemModstamp (Opportunity, Quote, Order): the ETag sent with order commands. */
+  modstamp?: string;
 }
 
 /** NDJSON frames streamed by POST /api/v1/agent/reason. */

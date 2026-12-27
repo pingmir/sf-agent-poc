@@ -19,6 +19,8 @@ export function SalesforceTab() {
 function LiveRelatedRecords() {
   const q = useInit();
   const pinRecord = useWorkspaceStore((s) => s.pinRecord);
+  const created = useWorkspaceStore((s) => s.createdRecords);
+  const fresh = created.filter((c) => !q.data?.records.some((r) => r.id === c.id));
 
   return (
     <section aria-labelledby="related-heading" className="space-y-2">
@@ -39,7 +41,17 @@ function LiveRelatedRecords() {
           Sign in with Salesforce to see your records.
         </p>
       )}
-      {q.data && q.data.records.length === 0 && <p className="text-xs text-slate-500">No records found for your user.</p>}
+      {q.data && q.data.records.length === 0 && fresh.length === 0 && <p className="text-xs text-slate-500">No records found for your user.</p>}
+
+      {fresh.map((r) => (
+        <div key={r.id} className="rounded-lg border border-emerald-300 bg-emerald-50/60 p-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-sr-sage">{r.objectType} • New</span>
+            <SfLink label={`Open ${r.objectType} ↗`} object={r.objectType} id={r.id} />
+          </div>
+          <div className="text-xs font-medium text-slate-800">{r.name}</div>
+        </div>
+      ))}
 
       {q.data?.records.map((r) => (
         <div

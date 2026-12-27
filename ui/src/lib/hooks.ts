@@ -1,9 +1,11 @@
 "use client";
 
 // TanStack Query bindings. Demo Mode needs no special casing here: the BFF routes serve fixtures.
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { ApiError, fetchInit, searchRecords, streamReason, uploadFile } from "./api-client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { isDemoMode } from "./config";
+import type { WorkflowKey } from "./types";
+import { ApiError, postQuickCreate, fetchInit, runOrderCommand, searchRecords, streamReason, uploadFile } from "./api-client";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 
 export function useInit() {
@@ -32,6 +34,58 @@ export function useSearch(term: string) {
     enabled: t.length >= 2,
     staleTime: 30_000,
   });
+}
+
+export function useCreateRecord() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof postQuickCreate>[0]) => postQuickCreate(input),
+    // Related Records and the lookup dropdowns read from the init query: refetch so the new record appears.
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["workspace-init"] }),
+  });
+}
+
+export function useOrderCommand() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof runOrderCommand>[0]) => runOrderCommand(input),
+    // Success changes the record; a 409 means it changed under us. Either way, reload the fresh state.
+    onSettled: () => qc.invalidateQueries({ queryKey: ["workspace-init"] }),
+  });
+}
+
+/**
+ * Order Management buttons. Demo Mode runs the local fixture flow. Live mode sends the step to Salesforce for the
+ * pinned Opportunity (Generate Quote) or Quote (other steps), after an explicit confirmation, with an Idempotency-Key
+ * and the record's SystemModstamp. A 409 refreshes the record (the mutation reloads the init query).
+ */
+export function useExecuteOrder() {
+  const cmd = useOrderCommand();
+  const init = useInit();
+  const attempt = useRef<{ sig: string; key: string } | null>(null);
+
+  function run(action: WorkflowKey) {
+    const s = useWorkspaceStore.getState();
+    if (isDemoMode) return s.executeOrder(action);
+    if (action === "seeStatus") return s.showToast("Order status lives in Salesforce: use Open Order in Related Records.");
+    const type = action === "generateQuote" ? "Opportunity" : "Quote";
+    const rec = init.data?.records.find((r) => r.type === type && s.pinnedRecordIds.includes(r.id));
+    if (!rec?.modstamp) return s.showToast(`Pin a ${type} from Related Records first.`);
+    if (!window.confirm(`Run "${action}" on ${type} "${rec.name}" in Salesforce?`)) return;
+    const sig = `${action}:${rec.id}:${rec.modstamp}`;
+    if (attempt.current?.sig !== sig) attempt.current = { sig, key: crypto.randomUUID() };
+    cmd.mutate(
+      { action, recordId: rec.id, systemModstamp: rec.modstamp, idempotencyKey: attempt.current.key, confirmed: true },
+      {
+        onSuccess: (r) => {
+          attempt.current = null;
+          s.showToast(r.message ?? "Order step completed in Salesforce.");
+        },
+        onError: (e) => s.showToast(e instanceof Error ? e.message : "The order step failed."),
+      },
+    );
+  }
+  return { run, pending: cmd.isPending };
 }
 
 export function useUploadFile() {

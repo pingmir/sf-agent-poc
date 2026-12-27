@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { useExecuteOrder } from "@/lib/hooks";
 import { ORDER_META } from "@/lib/mock-data";
 import { WORKFLOW_ACTIONS, activeAction, preflightGates, readinessPct } from "@/lib/order-flow";
 import type { OrderEntity, StepState } from "@/lib/types";
@@ -107,7 +108,7 @@ function CommandView({
   gates: ReturnType<typeof preflightGates>;
   next: (typeof WORKFLOW_ACTIONS)[number];
 }) {
-  const executeOrder = useWorkspaceStore((s) => s.executeOrder);
+  const { run: executeOrder, pending } = useExecuteOrder();
   const meta = ORDER_META[e.key];
   const pct = readinessPct(e);
   const passed = gates.filter((g) => g.ok).length;
@@ -166,6 +167,7 @@ function CommandView({
           <span className="rounded-full bg-white px-2.5 py-1 text-[11px] text-slate-600">{meta.sla}</span>
           <button
             type="button"
+            disabled={pending}
             onClick={() => executeOrder(next.key)}
             className="rounded-md bg-sr-sage px-4 py-2 text-xs font-semibold text-white hover:bg-sr-sage-hover"
           >
@@ -212,7 +214,7 @@ function CommandView({
 }
 
 function StandardView({ e, meta }: { e: OrderEntity; meta: (typeof ORDER_META)[keyof typeof ORDER_META] }) {
-  const executeOrder = useWorkspaceStore((s) => s.executeOrder);
+  const { run: executeOrder, pending } = useExecuteOrder();
   const cards = [
     { title: "Account & Deal", lines: [e.accountName, `${e.dealValue} • ${e.dealStatus}`] },
     { title: "Products Configured", lines: [e.products, meta.billingTerms] },
@@ -240,6 +242,7 @@ function StandardView({ e, meta }: { e: OrderEntity; meta: (typeof ORDER_META)[k
             <button
               key={a.key}
               type="button"
+              disabled={pending}
               onClick={() => executeOrder(a.key)}
               className={`rounded-lg border p-2.5 text-left transition ${
                 st === "active"

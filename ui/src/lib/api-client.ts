@@ -6,6 +6,8 @@ export class ApiError extends Error {
     public readonly status: number,
     public readonly code: string,
     message: string,
+    /** On 409: the record's fresh state from Salesforce. */
+    public readonly current?: unknown,
   ) {
     super(message);
   }
@@ -14,14 +16,16 @@ export class ApiError extends Error {
 async function fail(res: Response): Promise<never> {
   let code = "REQUEST_FAILED";
   let message = `Request failed (${res.status}).`;
+  let current: unknown;
   try {
-    const j = (await res.json()) as { error?: { code?: string; message?: string } };
+    const j = (await res.json()) as { error?: { code?: string; message?: string }; current?: unknown };
+    current = j.current;
     code = j.error?.code ?? code;
     message = j.error?.message ?? message;
   } catch {
     /* non-JSON error body */
   }
-  throw new ApiError(res.status, code, message);
+  throw new ApiError(res.status, code, message, current);
 }
 
 export async function fetchInit(f: typeof fetch = fetch): Promise<InitResponse> {
@@ -52,6 +56,33 @@ export async function uploadFile(
   const res = await f("/api/v1/salesforce/files", { method: "POST", body: fd });
   if (!res.ok) return fail(res);
   return (await res.json()) as { contentVersionId: string; demo?: boolean };
+}
+
+/** `confirmed` is the user's Create click. The same `idempotencyKey` is reused when retrying one attempt. */
+export async function postQuickCreate(
+  input: { object: string; fields: Record<string, string>; idempotencyKey: string; confirmed: true },
+  f: typeof fetch = fetch,
+): Promise<{ id: string; object: string; demo?: boolean }> {
+  const res = await f("/api/v1/salesforce/records", {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": input.idempotencyKey },
+    body: JSON.stringify({ object: input.object, fields: input.fields, confirmed: input.confirmed }),
+  });
+  if (!res.ok) return fail(res);
+  return (await res.json()) as { id: string; object: string; demo?: boolean };
+}
+
+export async function runOrderCommand(
+  input: { action: string; recordId: string; systemModstamp: string; idempotencyKey: string; confirmed: true },
+  f: typeof fetch = fetch,
+): Promise<{ ok: boolean; message?: string; orderId?: string; status?: string }> {
+  const res = await f("/api/v1/order/command", {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": input.idempotencyKey },
+    body: JSON.stringify({ action: input.action, recordId: input.recordId, systemModstamp: input.systemModstamp, confirmed: input.confirmed }),
+  });
+  if (!res.ok) return fail(res);
+  return (await res.json()) as { ok: boolean; message?: string; orderId?: string; status?: string };
 }
 
 const STRING_KEYS = [

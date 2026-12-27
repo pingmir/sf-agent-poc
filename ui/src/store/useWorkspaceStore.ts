@@ -89,6 +89,8 @@ interface WorkspaceState {
   hideOrderStatus: () => void;
   toggleTask: (index: number) => void;
   createSfRecord: (objectType: string, values: Record<string, string>) => string | null;
+  /** Live mode: a record Salesforce confirmed. Feeds Related Records and the lookup dropdowns. */
+  recordCreated: (rec: CreatedRecord) => void;
   dismissCreated: () => void;
   showToast: (msg: string) => void;
   clearToast: () => void;
@@ -333,6 +335,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }));
     return null;
   },
+  recordCreated: (rec) =>
+    set((st) => ({
+      createdRecords: [rec, ...st.createdRecords.filter((r) => r.id !== rec.id)],
+      lastCreated: rec,
+      lookupExtras: {
+        ...st.lookupExtras,
+        [rec.objectType]: [...(st.lookupExtras[rec.objectType] ?? []), { id: rec.id, label: rec.name }],
+      },
+      touched: panelsTouchedBy("create-record"),
+      toast: `${rec.objectType} created in Salesforce.`,
+    })),
   dismissCreated: () => set({ lastCreated: null }),
 
   showToast: (toast) => set({ toast }),
