@@ -28,6 +28,10 @@ export function batchFailures(results: BatchResult[], labels: string[]): BatchFa
   return out;
 }
 
+/** Quote is optional: orgs without Quotes enabled answer INVALID_TYPE, which is not an error for the console. */
+export const blockingFailures = (fs: BatchFailure[]): BatchFailure[] =>
+  fs.filter((f) => !(f.label === "quotes" && f.errorCode === "INVALID_TYPE"));
+
 const pick = (row: Row, keys: string[]): Row =>
   Object.fromEntries(keys.filter((k) => row[k] !== undefined && row[k] !== null).map((k) => [k, row[k]]));
 

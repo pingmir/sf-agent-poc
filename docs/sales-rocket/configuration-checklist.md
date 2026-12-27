@@ -26,8 +26,9 @@ Demo Mode (`NEXT_PUBLIC_DEMO_MODE` not `false`) needs none of this.
 
 ### 1.1 Prerequisites in the org
 - [ ] Use a **sandbox or developer org**. Live mode sends field-minimised CRM data to Google Gemini.
-- [ ] **Enable Quotes:** Setup → Quote Settings → Enable Quotes → Save. Without it the Quote query fails with `INVALID_TYPE` (the Plan Your Day banner shows "quotes INVALID_TYPE").
-- [ ] **Record ownership:** the console reads open Opportunities, Leads, Tasks and Orders where `OwnerId` is the signed-in user. If counts show 0, the demo records belong to another user. Either reassign them to your login user, or (once available) set the pipeline scope setting to show all visible records.
+- [ ] **Enable Quotes (optional):** Setup → Quote Settings → Enable Quotes → Save. Without it the console still works and shows 0 quotes; quote steps need it.
+- [ ] **Record ownership:** the console reads open Opportunities, Leads, Tasks and Orders where `OwnerId` is the signed-in user. If counts show 0, the demo records belong to another user. Either reassign them to your login user, or set `PIPELINE_SCOPE=all` (below).
+- [ ] **Pipeline scope (optional):** set `PIPELINE_SCOPE=all` (Config) to show every open opportunity, lead, task, quote and order your user can read, not only the ones you own. Default is `owner`. Salesforce sharing and field security still apply; reads only. Restart or redeploy after changing it.
 - [ ] Your user's profile can read Opportunity, Lead, Task, Quote, Order, Account, Contact and ContentVersion.
 
 ### 1.2 External Client App (OAuth)

@@ -77,6 +77,16 @@ describe("init", () => {
     expect(body.plan).toBeNull();
     expect(body.planError).toContain("opportunities MALFORMED_QUERY");
   });
+  it("treats Quote INVALID_TYPE as optional and still builds the plan", async () => {
+    const ok = { statusCode: 200, result: { records: [] } };
+    const noQuotes = { statusCode: 400, result: [{ errorCode: "INVALID_TYPE", message: "sObject type 'Quote' is not supported" }] };
+    const fetchImpl = vi.fn(async () => sfJson({ results: [ok, ok, ok, noQuotes, ok, ok] }));
+    const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never, model: () => jsonModel(PLAN) }));
+    const body = await res.json();
+    expect(body.planError).toBeUndefined();
+    expect(body.plan.focus).toBe(PLAN.focus);
+    expect(body.counts.quotes).toBe(0);
+  });
   it("maps an expired Salesforce session to 401", async () => {
     const fetchImpl = vi.fn(async () => sfJson([{ errorCode: "INVALID_SESSION_ID", message: "x" }], 401));
     const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never }));

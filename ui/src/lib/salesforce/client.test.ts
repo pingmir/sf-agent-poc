@@ -70,3 +70,16 @@ describe("sfFetch", () => {
     expect(`${err.message} ${err.code}`).not.toContain("tok-SECRET");
   });
 });
+
+describe("pipeline scope", () => {
+  const soql = (reqs: { url: string }[]) => reqs.map((r) => decodeURIComponent(r.url));
+  it("owner scope filters every query by the user; all scope does not", () => {
+    const owner = soql(workspaceInitRequests("005gK00001USER01AA"));
+    expect(owner.every((q) => q.includes("005gK00001USER01AA"))).toBe(true);
+    const all = soql(workspaceInitRequests("005gK00001USER01AA", "all"));
+    expect(all.some((q) => q.includes("005gK00001USER01AA"))).toBe(false);
+    expect(all[0]).toContain("FROM Opportunity WHERE IsClosed = false AND Amount > 0");
+    expect(all[3]).toMatch(/FROM Quote WITH USER_MODE/);
+    expect(all.every((q) => q.includes("WITH USER_MODE"))).toBe(true);
+  });
+});

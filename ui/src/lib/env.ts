@@ -11,6 +11,8 @@ const schema = z.object({
   /** Gemini model id. Optional; defaults to the `gemini-flash-latest` alias (see llm/gateway.ts). */
   /** Local-only: print prompts and raw model output to the server terminal. Ignored in production and on Vercel. */
   LLM_DEBUG: z.enum(["true", "false"]).optional(),
+  /** `owner` (default): only records you own. `all`: every record your Salesforce user can read (demo orgs). */
+  PIPELINE_SCOPE: z.enum(["owner", "all"]).optional(),
   GEMINI_MODEL: z.string().min(1).optional(),
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
@@ -31,5 +33,10 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
   }
   return parsed.data;
 }
+
+export type PipelineScope = "owner" | "all";
+
+export const pipelineScope = (env: Record<string, string | undefined> = process.env): PipelineScope =>
+  env.PIPELINE_SCOPE?.trim().toLowerCase() === "all" ? "all" : "owner";
 
 export const SF_API_VERSION = "v62.0";

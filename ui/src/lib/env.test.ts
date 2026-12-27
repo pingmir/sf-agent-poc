@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MissingEnvError, serverEnv } from "./env";
+import { MissingEnvError, pipelineScope, serverEnv } from "./env";
 
 describe("serverEnv", () => {
   it("names missing variables without echoing values", () => {
@@ -17,5 +17,13 @@ describe("serverEnv", () => {
   it("parses a complete env and defaults the issuer", () => {
     const e = serverEnv({ AUTH_SECRET: "x".repeat(32), AUTH_SALESFORCE_ID: "a", AUTH_SALESFORCE_SECRET: "b" });
     expect(e.AUTH_SALESFORCE_ISSUER).toBe("https://login.salesforce.com");
+  });
+});
+
+describe("pipelineScope", () => {
+  it("defaults to owner and accepts all", () => {
+    expect(pipelineScope({})).toBe("owner");
+    expect(pipelineScope({ PIPELINE_SCOPE: "bogus" })).toBe("owner");
+    expect(pipelineScope({ PIPELINE_SCOPE: " ALL " })).toBe("all");
   });
 });
