@@ -1,7 +1,7 @@
 // Read-only Salesforce REST client (API v62.0). Mirrors get_sf_readonly() in src/sf_client.py:
 // it can run queries, Composite Batch (GET sub-requests only) and Parameterized Search.
 // The single write, ContentVersion upload, lives in ./upload.ts behind an explicit confirmation.
-import { SF_API_VERSION } from "../env";
+import { SF_API_VERSION, type PipelineScope } from "../env";
 import {
   SEARCHABLE_OBJECTS,
   cleanSearchTerm,
@@ -90,23 +90,26 @@ export function queryRequest(soql: string): BatchRequest {
 const UM = " WITH USER_MODE";
 
 /** User-scoped Plan Your Day reads. userId is validated, never interpolated unchecked. */
-export function workspaceInitRequests(userId: string): BatchRequest[] {
+export function workspaceInitRequests(userId: string, scope: PipelineScope = "owner"): BatchRequest[] {
   if (!isSfId(userId)) throw new Error("Invalid user Id.");
+  // owner: only your records. all: whatever your Salesforce user can read (sharing and FLS still apply).
+  const own = (field: string) => (scope === "all" ? "" : ` WHERE ${field} = '${userId}'`);
+  const w = (field: string, rest: string) => (scope === "all" ? `WHERE ${rest}` : `WHERE ${field} = '${userId}' AND ${rest}`);
   return [
     queryRequest(
-      `SELECT Id, Name, AccountId, Account.Name, Amount, StageName, CloseDate, LastActivityDate, SystemModstamp FROM Opportunity WHERE OwnerId = '${userId}' AND IsClosed = false AND Amount > 0${UM} ORDER BY Amount DESC LIMIT 50`,
+      `SELECT Id, Name, AccountId, Account.Name, Amount, StageName, CloseDate, LastActivityDate, SystemModstamp FROM Opportunity ${w("OwnerId", "IsClosed = false AND Amount > 0")}${UM} ORDER BY Amount DESC LIMIT 50`,
     ),
     queryRequest(
-      `SELECT Id, FirstName, LastName, Title, Company, Status, Rating FROM Lead WHERE OwnerId = '${userId}' AND IsConverted = false${UM} ORDER BY CreatedDate DESC LIMIT 20`,
+      `SELECT Id, FirstName, LastName, Title, Company, Status, Rating FROM Lead ${w("OwnerId", "IsConverted = false")}${UM} ORDER BY CreatedDate DESC LIMIT 20`,
     ),
     queryRequest(
-      `SELECT Id, Subject, WhatId, Status, Priority, ActivityDate FROM Task WHERE OwnerId = '${userId}' AND IsClosed = false${UM} ORDER BY ActivityDate LIMIT 20`,
+      `SELECT Id, Subject, WhatId, Status, Priority, ActivityDate FROM Task ${w("OwnerId", "IsClosed = false")}${UM} ORDER BY ActivityDate LIMIT 20`,
     ),
     queryRequest(
-      `SELECT Id, Name, OpportunityId, Status, SystemModstamp FROM Quote WHERE Opportunity.OwnerId = '${userId}'${UM} ORDER BY LastModifiedDate DESC LIMIT 20`,
+      `SELECT Id, Name, OpportunityId, Status, SystemModstamp FROM Quote${own("Opportunity.OwnerId")}${UM} ORDER BY LastModifiedDate DESC LIMIT 20`,
     ),
     queryRequest(
-      `SELECT Id, OrderNumber, AccountId, Status, TotalAmount, SystemModstamp FROM Order WHERE OwnerId = '${userId}'${UM} ORDER BY LastModifiedDate DESC LIMIT 20`,
+      `SELECT Id, OrderNumber, AccountId, Status, TotalAmount, SystemModstamp FROM Order${own("OwnerId")}${UM} ORDER BY LastModifiedDate DESC LIMIT 20`,
     ),
   ];
 }

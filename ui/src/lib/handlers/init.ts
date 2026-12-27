@@ -1,8 +1,9 @@
 // GET /api/v1/workspace/init: one user-scoped Composite Batch, then Plan Your Day synthesis.
 import { CURRENT_USER, PLAN_FOCUS, PLAN_PRIORITIES, PLAN_TASKS, PLAN_WATCHLIST } from "../mock-data";
 import { jsonError } from "../api";
+import { pipelineScope } from "../env";
 import { diagnoseLlmError } from "../llm/diagnose";
-import { batchFailures, compactInit, groundPlanIds, initRecords, playbooksFrom } from "../llm/context";
+import { batchFailures, blockingFailures, compactInit, groundPlanIds, initRecords, playbooksFrom } from "../llm/context";
 import { generatePlan } from "../llm/gateway";
 import { cached } from "../redis";
 import { createReadonlyClient, playbookRequest, workspaceInitRequests } from "../salesforce/client";
@@ -38,10 +39,11 @@ export async function handleInit(req: Request, deps: Deps): Promise<Response> {
   try {
     const sf = createReadonlyClient(creds, deps.fetchImpl);
     // 5 user-scoped reads + the optional playbook definitions (cached for 10 minutes).
-    const results = await sf.compositeBatch([...workspaceInitRequests(creds.userId), playbookRequest()]);
+    const results = await sf.compositeBatch([...workspaceInitRequests(creds.userId, pipelineScope()), playbookRequest()]);
     const ctx = compactInit(results.slice(0, 5));
-    const failures = batchFailures(results, ["opportunities", "leads", "tasks", "quotes", "orders"]);
-    for (const f of failures) console.error(`[sf] ${f.label} query failed status=${f.status} errorCode=${f.errorCode}`);
+    const all = batchFailures(results, ["opportunities", "leads", "tasks", "quotes", "orders"]);
+    const failures = blockingFailures(all);
+    for (const f of all) console.error(`[sf] ${f.label} query failed status=${f.status} errorCode=${f.errorCode}`);
     await cached(deps.cache(), "playbooks", 600, async () => playbooksFrom(results[5]));
 
     const counts = {
