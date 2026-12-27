@@ -22,18 +22,20 @@ const TIMEOUT_MS = 8000;
 export async function sfFetch(
   creds: SfCredentials,
   path: string,
-  init: { method: "GET" | "POST"; body?: unknown },
+  init: { method: "GET" | "POST"; body?: unknown; headers?: Record<string, string>; apex?: boolean },
   fetchImpl: typeof fetch = fetch,
 ): Promise<unknown> {
   if (!isSalesforceInstanceUrl(creds.instanceUrl)) {
     throw new SfError(400, "BAD_INSTANCE_URL", "Instance URL is not a Salesforce host.");
   }
-  const url = `${creds.instanceUrl.replace(/\/$/, "")}/services/data/${SF_API_VERSION}${path}`;
+  const root = creds.instanceUrl.replace(/\/$/, "");
+  const url = init.apex ? `${root}/services/apexrest${path}` : `${root}/services/data/${SF_API_VERSION}${path}`;
   const res = await fetchImpl(url, {
     method: init.method,
     headers: {
       Authorization: `Bearer ${creds.accessToken}`,
       Accept: "application/json",
+      ...init.headers,
       ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
     },
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
@@ -48,8 +50,9 @@ export async function sfFetch(
     data = null;
   }
   if (!res.ok) {
-    const first = Array.isArray(data) ? (data[0] as { errorCode?: string; message?: string } | undefined) : undefined;
-    throw new SfError(res.status, first?.errorCode ?? "SF_ERROR", first?.message ?? `Salesforce returned ${res.status}.`);
+    // Standard REST errors are an array; Apex REST returns a single object.
+    const first = (Array.isArray(data) ? data[0] : data) as { errorCode?: string; message?: string } | null | undefined;
+    throw new SfError(res.status, typeof first?.errorCode === "string" ? first.errorCode : "SF_ERROR", typeof first?.message === "string" ? first.message : `Salesforce returned ${res.status}.`);
   }
   return data;
 }

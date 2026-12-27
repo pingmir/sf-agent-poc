@@ -94,7 +94,7 @@ export function workspaceInitRequests(userId: string): BatchRequest[] {
   if (!isSfId(userId)) throw new Error("Invalid user Id.");
   return [
     queryRequest(
-      `SELECT Id, Name, AccountId, Account.Name, Amount, StageName, CloseDate, LastActivityDate FROM Opportunity WHERE OwnerId = '${userId}' AND IsClosed = false AND Amount > 0${UM} ORDER BY Amount DESC LIMIT 50`,
+      `SELECT Id, Name, AccountId, Account.Name, Amount, StageName, CloseDate, LastActivityDate, SystemModstamp FROM Opportunity WHERE OwnerId = '${userId}' AND IsClosed = false AND Amount > 0${UM} ORDER BY Amount DESC LIMIT 50`,
     ),
     queryRequest(
       `SELECT Id, FirstName, LastName, Title, Company, Status, Rating FROM Lead WHERE OwnerId = '${userId}' AND IsConverted = false${UM} ORDER BY CreatedDate DESC LIMIT 20`,
@@ -103,10 +103,10 @@ export function workspaceInitRequests(userId: string): BatchRequest[] {
       `SELECT Id, Subject, WhatId, Status, Priority, ActivityDate FROM Task WHERE OwnerId = '${userId}' AND IsClosed = false${UM} ORDER BY ActivityDate LIMIT 20`,
     ),
     queryRequest(
-      `SELECT Id, Name, OpportunityId, Status FROM Quote WHERE Opportunity.OwnerId = '${userId}'${UM} ORDER BY LastModifiedDate DESC LIMIT 20`,
+      `SELECT Id, Name, OpportunityId, Status, SystemModstamp FROM Quote WHERE Opportunity.OwnerId = '${userId}'${UM} ORDER BY LastModifiedDate DESC LIMIT 20`,
     ),
     queryRequest(
-      `SELECT Id, OrderNumber, AccountId, Status, TotalAmount FROM Order WHERE OwnerId = '${userId}'${UM} ORDER BY LastModifiedDate DESC LIMIT 20`,
+      `SELECT Id, OrderNumber, AccountId, Status, TotalAmount, SystemModstamp FROM Order WHERE OwnerId = '${userId}'${UM} ORDER BY LastModifiedDate DESC LIMIT 20`,
     ),
   ];
 }
@@ -135,6 +135,19 @@ export function pinnedRecordRequests(ids: readonly string[]): { id: string; obje
       },
     ];
   });
+}
+
+const SNAPSHOT: Record<string, { object: string; fields: string }> = {
+  "006": { object: "Opportunity", fields: "Id, Name, Amount, StageName, SystemModstamp" },
+  "0Q0": { object: "Quote", fields: "Id, Name, Status, GrandTotal, SystemModstamp" },
+  "801": { object: "Order", fields: "Id, OrderNumber, Status, TotalAmount, SystemModstamp" },
+};
+
+/** Fresh read of one Opportunity, Quote or Order incl. SystemModstamp (used after a 409 to refresh the UI). */
+export function snapshotRequest(id: string): { object: string; request: BatchRequest } | null {
+  const spec = isSfId(id) ? SNAPSHOT[id.slice(0, 3)] : undefined;
+  if (!spec) return null;
+  return { object: spec.object, request: queryRequest(`SELECT ${spec.fields} FROM ${spec.object} WHERE Id = '${id}'${UM} LIMIT 1`) };
 }
 
 /** Optional custom-metadata playbooks; the object may not exist in every org (the batch tolerates that). */

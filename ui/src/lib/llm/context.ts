@@ -39,15 +39,21 @@ export interface InitContext {
   orders: Row[];
 }
 
+const accountName = (r: Row): Row => {
+  const n = (r.Account as { Name?: unknown } | null | undefined)?.Name;
+  return typeof n === "string" ? { AccountName: n } : {};
+};
+
 export function compactInit(results: BatchResult[]): InitContext {
   return {
-    opportunities: rows(results[0]).map((r) =>
-      pick(r, ["Id", "Name", "Amount", "StageName", "CloseDate", "LastActivityDate"]),
-    ),
+    opportunities: rows(results[0]).map((r) => ({
+      ...pick(r, ["Id", "Name", "Amount", "StageName", "CloseDate", "LastActivityDate", "AccountId", "SystemModstamp"]),
+      ...accountName(r),
+    })),
     leads: rows(results[1]).map((r) => pick(r, ["Id", "FirstName", "LastName", "Title", "Company", "Status", "Rating"])),
     tasks: rows(results[2]).map((r) => pick(r, ["Id", "Subject", "Status", "Priority"])),
-    quotes: rows(results[3]).map((r) => pick(r, ["Id", "Name", "Status", "OpportunityId"])),
-    orders: rows(results[4]).map((r) => pick(r, ["Id", "OrderNumber", "Status", "TotalAmount"])),
+    quotes: rows(results[3]).map((r) => pick(r, ["Id", "Name", "Status", "OpportunityId", "SystemModstamp"])),
+    orders: rows(results[4]).map((r) => pick(r, ["Id", "OrderNumber", "Status", "TotalAmount", "SystemModstamp"])),
   };
 }
 
@@ -71,16 +77,24 @@ const TYPES: [keyof InitContext, string][] = [
 
 /** Records shown in Related Records and used to ground Lightning links. Built in code from Salesforce rows. */
 export function initRecords(ctx: InitContext): ContextRecord[] {
-  return TYPES.flatMap(([key, type]) =>
+  const withStamp = (rec: ContextRecord, r: Row): ContextRecord =>
+    typeof r.SystemModstamp === "string" ? { ...rec, modstamp: r.SystemModstamp } : rec;
+  const accounts = new Map<string, ContextRecord>();
+  for (const o of ctx.opportunities) {
+    if (typeof o.AccountId === "string" && typeof o.AccountName === "string" && !accounts.has(o.AccountId)) {
+      accounts.set(o.AccountId, { id: o.AccountId, type: "Account", name: o.AccountName, detail: "" });
+    }
+  }
+  return [...TYPES.flatMap(([key, type]) =>
     ctx[key].map((r) => {
-      const rec = toContextRecord(type, r);
+      const rec = withStamp(toContextRecord(type, r), r);
       if (type === "Lead") {
         const name = [r.FirstName, r.LastName].filter(Boolean).join(" ").trim();
         return { ...rec, name: name || rec.name, detail: [r.Title, r.Company].filter(Boolean).join(" • ") };
       }
       return rec;
     }),
-  );
+  ), ...accounts.values()];
 }
 
 /** The model may only link to records Salesforce actually returned; any other Id is dropped. */
