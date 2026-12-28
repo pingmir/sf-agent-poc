@@ -5,6 +5,9 @@ import { useInit, usePlan } from "@/lib/hooks";
 import { ApiError } from "@/lib/api-client";
 import type { EntityKey } from "@/lib/types";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
+import { amountOf, openDeals, stageTotals } from "@/lib/live-data";
+import { accountRisks, amountBars, taskProgress } from "@/lib/plan-charts";
+import { HBars, ProgressBar, money } from "../ui/HBars";
 import { SfLink } from "../ui/SfLink";
 
 const compact = (n: number) => (n >= 1000 ? `$${Math.round(n / 1000)}K` : `$${n}`);
@@ -14,6 +17,11 @@ const entityFor = (title: string, label?: string): EntityKey | undefined =>
   PLAN_PRIORITIES.find((p) => p.title === title)?.entityKey ?? PLAN_WATCHLIST.find((w) => w.label === label)?.entityKey;
 
 export function PlanYourDayTab() {
+  return <PlanSections variant="panel" />;
+}
+
+/** The plan's sections. "panel" (right drawer) adds a pipeline view and an accounts-at-risk panel; "main" is the full-width copy under Order Management. */
+export function PlanSections({ variant }: { variant: "panel" | "main" }) {
   const { completedTasks, toggleTask, openView, selectEntity, loadDealIntoPrompt, analyzeRecord, runLiveAction } = useWorkspaceStore();
   const q = useInit();
   const planQ = usePlan(Boolean(q.data?.planPending));
@@ -57,6 +65,14 @@ export function PlanYourDayTab() {
       ];
 
   const typeOf = (id?: string) => d.records.find((r) => r.id === id)?.type ?? "";
+  const live = !d.demo;
+  const today = new Date().toISOString().slice(0, 10);
+  const deals = openDeals(d.records);
+  const stageBars = stageTotals(deals).map((x) => ({ key: x.stage, label: x.stage, value: x.amount, note: String(x.count) }));
+  const priorityBars = amountBars((plan?.priorities ?? []).map((p) => ({ label: p.title, recordId: p.recordId })), d.records);
+  const watchBars = amountBars((plan?.watchlist ?? []).map((w) => ({ label: w.label, recordId: w.recordId })), d.records);
+  const risks = accountRisks(d.records, today);
+  const tasks = taskProgress(plan?.tasks.length ?? 0, completedTasks);
 
   const open = (title: string, label?: string, recordId?: string) => {
     const rec = !d.demo && recordId ? d.records.find((r) => r.id === recordId) : undefined;
@@ -99,7 +115,29 @@ export function PlanYourDayTab() {
             </div>
           ))}
         </dl>
+        {live && <div className="mt-3"><HBars title="Open amount by stage" bars={stageBars} /></div>}
       </section>
+
+      {live && variant === "panel" && (
+        <section aria-labelledby="pipeline-view-heading" className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 id="pipeline-view-heading" className="text-xs font-semibold text-slate-900">Pipeline View</h3>
+            <button type="button" onClick={() => openView("briefing")} className="text-[11px] font-medium text-sr-blue hover:underline">Open briefing</button>
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {[
+              { label: "Open", value: money(deals.reduce((n, x) => n + (amountOf(x) ?? 0), 0)) },
+              { label: "Deals", value: String(deals.length) },
+              { label: "At risk accts", value: String(risks.length) },
+            ].map((t) => (
+              <div key={t.label} className="rounded-md bg-slate-50 px-1 py-1.5">
+                <div className="text-sm font-semibold text-slate-900">{t.value}</div>
+                <div className="text-[10px] text-slate-500">{t.label}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="space-y-2">
         <h3 className="text-xs font-semibold text-slate-900">Deal-Closing Priorities</h3>
@@ -135,6 +173,8 @@ export function PlanYourDayTab() {
           </div>
         ))}
 
+        {live && <HBars title="Amount per priority deal" bars={priorityBars} />}
+
         <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 p-2.5">
           <div className="min-w-0">
             <div className="truncate text-xs font-medium text-slate-800">
@@ -165,10 +205,20 @@ export function PlanYourDayTab() {
             <span className={completedTasks.includes(i) ? "text-slate-400 line-through" : ""}>{t}</span>
           </label>
         ))}
+        {live && <ProgressBar title="Task progress" done={tasks.done} total={tasks.total} />}
       </section>
 
+      {live && variant === "panel" ? (
+        <section aria-labelledby="risk-heading" className="space-y-1.5">
+          <h3 id="risk-heading" className="text-xs font-semibold text-slate-900">Accounts To Watch Out For</h3>
+          <p className="text-[11px] text-slate-500">Open deals past their close date or with nothing logged in 14 days.</p>
+          <HBars title="Amount at risk by account" tone="bg-red-500" bars={risks.map((a) => ({ key: a.name, label: a.name, value: a.atRisk, note: `${a.overdue} overdue · ${a.stale} quiet` }))} />
+          {risks.length === 0 && <p className="text-xs text-slate-500">No accounts at risk in the loaded deals.</p>}
+        </section>
+      ) : (
       <section className="space-y-1.5">
         <h3 className="text-xs font-semibold text-slate-900">Accounts To Watch (At Risk)</h3>
+        {live && <HBars title="Amount at risk per account" tone="bg-red-500" bars={watchBars} />}
         {(plan?.watchlist ?? []).map((w) => (
           <div key={w.label} className="flex items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 text-xs hover:border-sr-sage/60">
             <button type="button" onClick={() => open("", w.label, w.recordId)} className="block min-w-0 flex-1 text-left">
@@ -179,6 +229,7 @@ export function PlanYourDayTab() {
           </div>
         ))}
       </section>
+      )}
     </div>
   );
 }

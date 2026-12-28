@@ -10,6 +10,7 @@ import { PanelFocus } from "@/components/ui/PanelFocus";
 import { NextBestStepCard } from "../workspace/NextBestStepCard";
 import { OrderManagementCard } from "../workspace/OrderManagementCard";
 import { PromptCard } from "../workspace/PromptCard";
+import { PlanSections } from "../drawer/PlanYourDayTab";
 import { ApiError } from "@/lib/api-client";
 import { isDemoMode } from "@/lib/config";
 import { useInit } from "@/lib/hooks";
@@ -45,6 +46,10 @@ export function AppShell() {
                   <PanelFocus panel="order">
                     <OrderManagementCard />
                   </PanelFocus>
+                  <section aria-labelledby="plan-main-heading" className="rounded-xl border border-slate-200 bg-white p-4">
+                    <h2 id="plan-main-heading" className="mb-3 text-sm font-semibold text-slate-900">Plan Your Day</h2>
+                    <PlanSections variant="main" />
+                  </section>
                 </>
               )}
               {leftView === "briefing" && <BriefingView />}

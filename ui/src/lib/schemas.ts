@@ -87,6 +87,8 @@ export interface ContextRecord {
   lastActivity?: string;
   /** Lead Rating. */
   rating?: string;
+  /** Opportunity: its Account's name. */
+  accountName?: string;
   /** Quote: the Opportunity it was generated from. */
   opportunityId?: string;
 }
