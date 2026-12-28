@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionPrompt, activeRecord, salesActions, amountOf, analyzePrompt, filterRecords, typeCounts, liveOrderSteps, openDeals, openLeads, orgLabel } from "./live-data";
+import { orderActions, actionPrompt, activeRecord, salesActions, amountOf, analyzePrompt, filterRecords, typeCounts, liveOrderSteps, openDeals, openLeads, orgLabel } from "./live-data";
 import type { ContextRecord } from "./schemas";
 
 const rec = (id: string, type: string, status?: string): ContextRecord => ({ id, type, name: id, detail: "", status });
@@ -86,6 +86,29 @@ describe("live-data", () => {
       const a = salesActions(recs, "2026-01-02")[0];
       expect(actionPrompt(a)).toContain("2 records");
       expect(actionPrompt(a)).toContain("soon, quiet");
+    });
+  });
+
+  describe("order actions", () => {
+    const opp = (id: string, stage: string): ContextRecord => ({ id, type: "Opportunity", name: id, detail: `1000 • ${stage}`, status: stage });
+    const quote = (id: string, status: string, opportunityId?: string): ContextRecord => ({ id, type: "Quote", name: id, detail: "", status, opportunityId });
+    const recs: ContextRecord[] = [
+      opp("o1", "Prospecting"), opp("o2", "Negotiation/Review"), opp("o3", "Closed Won"),
+      quote("qa", "Draft", "o2"), quote("qb", "Needs Review"), quote("qc", "Approved"), quote("qd", "Accepted"),
+      { id: "r1", type: "Order", name: "r1", detail: "", status: "Draft" }, { id: "r2", type: "Order", name: "r2", detail: "", status: "Activated" },
+    ];
+    const by = (k: string) => orderActions(recs).find((a) => a.key === k)!.records.map((r) => r.id);
+    it("finds open deals without a quote, and quotes and orders by status", () => {
+      expect(by("ready-to-quote")).toEqual(["o1"]);
+      expect(by("quote-draft")).toEqual(["qa"]);
+      expect(by("quote-review")).toEqual(["qb"]);
+      expect(by("quote-approved")).toEqual(["qc"]);
+      expect(by("draft-orders")).toEqual(["r1"]);
+    });
+    it("returns empty groups for an org without quotes or orders", () => {
+      const only = orderActions([opp("o1", "Prospecting")]);
+      expect(only.find((a) => a.key === "ready-to-quote")!.records).toHaveLength(1);
+      expect(only.filter((a) => a.key !== "ready-to-quote").every((a) => a.records.length === 0)).toBe(true);
     });
   });
 });

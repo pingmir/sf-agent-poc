@@ -149,6 +149,29 @@ export function salesActions(records: ContextRecord[], today: string): LiveActio
   ];
 }
 
+/** Order Actions: where each deal, quote and order stands in quote-to-cash. Statuses mirror liveOrderSteps. */
+export function orderActions(records: ContextRecord[]): LiveAction[] {
+  const quoted = new Set(byType(records, "Quote").map((q) => q.opportunityId).filter(Boolean));
+  const quotes = (status: string) => byType(records, "Quote").filter((q) => q.status === status).sort((a, b) => a.name.localeCompare(b.name));
+  return [
+    {
+      key: "ready-to-quote",
+      title: "Ready to quote",
+      desc: "Open deals with no Quote yet. Pin one, then Generate Quote.",
+      records: openDeals(records).filter((r) => !quoted.has(r.id)).sort(byAmount),
+    },
+    { key: "quote-draft", title: "Quotes in Draft", desc: "Run Quote Clearance on these.", records: quotes("Draft") },
+    { key: "quote-review", title: "Quotes needing review", desc: "Submit these for approvals.", records: quotes("Needs Review") },
+    { key: "quote-approved", title: "Approved quotes", desc: "Ready to submit as an Order.", records: quotes("Approved") },
+    {
+      key: "draft-orders",
+      title: "Draft orders",
+      desc: "Orders not yet activated. Review them in Salesforce.",
+      records: byType(records, "Order").filter((o) => o.status === "Draft").sort((a, b) => a.name.localeCompare(b.name)),
+    },
+  ];
+}
+
 /** Prompt for a live action; names the top records so the answer stays about real data. */
 export function actionPrompt(a: LiveAction, top = 5): string {
   const names = a.records.slice(0, top).map((r) => r.name).join(", ");

@@ -3,10 +3,11 @@
 import { isDemoMode } from "@/lib/config";
 import { ORDER_PLAYBOOKS, PLAYBOOKS } from "@/lib/mock-data";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
+import { LiveOrderActions } from "./LiveOrderActions";
 import { LiveSalesActions } from "./LiveSalesActions";
 
 export function PlaybooksTab({ kind }: { kind: "sales" | "order" }) {
-  if (!isDemoMode && kind === "sales") return <LiveSalesActions />;
+  if (!isDemoMode) return kind === "sales" ? <LiveSalesActions /> : <LiveOrderActions />;
   return <DemoPlaybooks kind={kind} />;
 }
 
