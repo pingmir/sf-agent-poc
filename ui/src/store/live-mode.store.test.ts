@@ -98,9 +98,9 @@ describe("live mode starts empty and stays real", () => {
   it("the data panel shows the last chart point clicked and can be closed", async () => {
     const store = await liveStore();
     const rec = (id: string) => ({ id, type: "Opportunity", name: id, detail: "1 • Prospecting" });
-    store.getState().openDrill("stage:Prospecting", "Prospecting · 2 deals", [rec("a"), rec("b")]);
-    store.getState().openDrill("acct:Acme", "Acme · 1 deal at risk", [rec("c")]);
-    expect(store.getState().drill).toMatchObject({ key: "acct:Acme", records: [{ id: "c" }] });
+    store.getState().openDrill("stage:Prospecting", "Prospecting · 2 deals", [rec("a"), rec("b")], "Pipeline View › Deals by stage (funnel)");
+    store.getState().openDrill("acct:Acme", "Acme · 1 deal at risk", [rec("c")], "Accounts To Watch Out For › treemap");
+    expect(store.getState().drill).toMatchObject({ key: "acct:Acme", source: "Accounts To Watch Out For › treemap", records: [{ id: "c" }] });
     store.getState().closeDrill();
     expect(store.getState().drill).toBeNull();
   });
@@ -118,16 +118,16 @@ describe("live mode starts empty and stays real", () => {
     const store = await liveStore();
     expect(store.getState().leftPanels).toEqual({ plan: false, prompt: true, nbs: true, order: true });
     store.getState().togglePanel("plan");
-    store.getState().openDrill("stage:A", "A", []);
+    store.getState().openDrill("stage:A", "A", [], "test");
     expect(store.getState().leftPanels).toEqual({ plan: false, prompt: true, nbs: false, order: false });
-    store.getState().openDrill("stage:B", "B", []); // swapping points keeps the first snapshot
+    store.getState().openDrill("stage:B", "B", [], "test"); // swapping points keeps the first snapshot
     store.getState().closeDrill();
     expect(store.getState().leftPanels).toEqual({ plan: true, prompt: true, nbs: true, order: true });
     expect(store.getState().drill).toBeNull();
   });
   it("closing without restore keeps the panels as the user left them", async () => {
     const store = await liveStore();
-    store.getState().openDrill("stage:A", "A", []);
+    store.getState().openDrill("stage:A", "A", [], "test");
     store.getState().closeDrill(false);
     store.getState().togglePanel("nbs");
     expect(store.getState().leftPanels).toEqual({ plan: false, prompt: true, nbs: true, order: false });
