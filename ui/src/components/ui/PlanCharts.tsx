@@ -5,8 +5,8 @@ import { money } from "./HBars";
 const COLORS = ["#2f6f5e", "#3b82a6", "#c58b2a", "#8a5fb0", "#c2526a", "#94a3b8"];
 
 const Card = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <figure className="rounded-lg border border-slate-200 bg-white p-2.5">
-    <figcaption className="mb-2 text-[11px] font-semibold text-slate-700">{title}</figcaption>
+  <figure data-drill-source className="rounded-lg border border-slate-200 bg-white p-2.5">
+    <figcaption className="mb-1.5 text-[11px] font-semibold text-slate-700">{title}</figcaption>
     {children}
   </figure>
 );
@@ -19,8 +19,8 @@ export function Donut({ title, slices, total, selected, onSelect }: { title: str
   const starts = slices.map((_, i) => slices.slice(0, i).reduce((n, x) => n + x.share * c, 0));
   return (
     <Card title={title}>
-      <div className="flex items-center gap-3">
-        <svg viewBox="0 0 100 100" className="aspect-square w-1/2 shrink-0 -rotate-90" role="img" aria-label={title}>
+      <div className="flex flex-col items-center gap-2">
+        <svg viewBox="0 0 100 100" className="aspect-square w-1/2 max-w-[8.5rem] shrink-0 -rotate-90" role="img" aria-label={title}>
           <circle cx="50" cy="50" r={r} fill="none" stroke="#f1f5f9" strokeWidth="14" />
           {slices.map((s, i) => {
             const len = s.share * c;
@@ -44,7 +44,7 @@ export function Donut({ title, slices, total, selected, onSelect }: { title: str
             {money(total)}
           </text>
         </svg>
-        <ul className="min-w-0 flex-1 space-y-0.5 text-[11px] text-slate-600">
+        <ul className="grid w-full min-w-0 grid-cols-2 gap-x-2 text-[11px] text-slate-600">
           {slices.map((s, i) => (
             <li key={s.label}>
               <button type="button" aria-pressed={selected === s.label} onClick={() => onSelect?.(s)} className={`flex w-full items-center justify-between gap-2 rounded px-1 py-0.5 text-left hover:bg-slate-50 ${selected === s.label ? "bg-slate-100 font-semibold" : ""}`}>
@@ -67,14 +67,14 @@ export function Funnel({ title, rows, selected, onSelect }: { title: string; row
   if (rows.length === 0) return null;
   return (
     <Card title={title}>
-      <ul className="space-y-1">
+      <ul className="space-y-0.5">
         {rows.map((r, i) => (
           <li key={r.stage}>
             <button
               type="button"
               aria-pressed={selected === r.stage}
               onClick={() => onSelect?.(r.stage)}
-              className={`flex h-5 items-center justify-between gap-2 rounded px-2 text-left text-[10px] text-white ${selected === r.stage ? "ring-2 ring-slate-900/60" : ""}`}
+              className={`flex h-[18px] items-center justify-between gap-2 rounded px-2 text-left text-[10px] text-white ${selected === r.stage ? "ring-2 ring-slate-900/60" : ""}`}
               style={{ width: `${r.width}%`, background: COLORS[i % COLORS.length], minWidth: "6.5rem" }}
             >
               <span className="truncate">{r.stage}</span>
@@ -149,7 +149,7 @@ export function Treemap({ title, blocks, selected, onSelect }: { title: string; 
               aria-pressed={selected === b.name}
               onClick={() => onSelect?.(b.name)}
               title={`${b.name}: ${money(b.atRisk)} at risk`}
-              className={`flex min-h-12 min-w-[4.5rem] flex-1 flex-col justify-between rounded p-1.5 text-left text-[10px] text-white ${b.tone === "overdue" ? "bg-red-500" : "bg-amber-500"} ${selected === b.name ? "ring-2 ring-slate-900/70" : ""}`}
+              className={`flex min-h-10 min-w-[4.5rem] flex-1 flex-col justify-between rounded p-1.5 text-left text-[10px] text-white ${b.tone === "overdue" ? "bg-red-500" : "bg-amber-500"} ${selected === b.name ? "ring-2 ring-slate-900/70" : ""}`}
             >
               <span className="w-full truncate font-medium">{b.name}</span>
               <span className="font-semibold">{money(b.atRisk)}</span>
@@ -157,7 +157,7 @@ export function Treemap({ title, blocks, selected, onSelect }: { title: string; 
           </li>
         ))}
       </ul>
-      <p className="mt-1.5 flex gap-3 text-[10px] text-slate-500">
+      <p className="mt-1 flex gap-3 text-[10px] text-slate-500">
         <span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-red-500" />mostly overdue</span>
         <span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-amber-500" />mostly no activity</span>
       </p>

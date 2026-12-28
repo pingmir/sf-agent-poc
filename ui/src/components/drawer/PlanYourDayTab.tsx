@@ -11,8 +11,6 @@ import { money } from "../ui/HBars";
 import { Donut, DotPlot, Funnel, Gauge, Treemap } from "../ui/PlanCharts";
 import { SfLink } from "../ui/SfLink";
 
-const compact = (n: number) => (n >= 1000 ? `$${Math.round(n / 1000)}K` : `$${n}`);
-
 // Demo fixtures know which console entity each priority belongs to; live plans only have text.
 const entityFor = (title: string, label?: string): EntityKey | undefined =>
   PLAN_PRIORITIES.find((p) => p.title === title)?.entityKey ?? PLAN_WATCHLIST.find((w) => w.label === label)?.entityKey;
@@ -61,9 +59,9 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
   const kpis = d.demo
     ? PLAN_KPIS
     : [
-        { value: compact(d.atStake), label: "At Stake" },
+        { value: money(d.atStake), label: "At Stake" },
         { value: `${d.counts.opportunities} Deals`, label: "Active" },
-        { value: `${plan?.watchlist.length ?? 0} Risks`, label: "Watchlist" },
+        { value: `${accountRisks(d.records, new Date().toISOString().slice(0, 10), Infinity).length} Risks`, label: "At-risk accounts" },
       ];
 
   const typeOf = (id?: string) => d.records.find((r) => r.id === id)?.type ?? "";
@@ -100,7 +98,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="@container space-y-3">
       <p className="text-xs text-slate-500">LLM-reasoned deal priorities for {d.user.name}</p>
 
       {planError && (
@@ -112,8 +110,8 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
       {variant === "panel" && (
       <section className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
         <h3 className="text-[11px] font-semibold uppercase tracking-wide text-sr-sage">AI Deal Focus</h3>
-        <p className="mt-1 text-xs leading-relaxed text-slate-800">{plan?.focus ?? (planLoading ? "Generating your plan…" : "Plan not available yet.")}</p>
-        <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-800">{plan?.focus ?? (planLoading ? "Generating your plan…" : "Plan not available yet.")}</p>
+        <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
           {kpis.map((k) => (
             <div key={k.label} className="rounded-md bg-white px-1 py-1.5">
               <dt className="sr-only">{k.label}</dt>
@@ -124,7 +122,6 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             </div>
           ))}
         </dl>
-        {live && <div className="mt-3"><Donut title="Open amount by stage (click a slice)" slices={slices} total={deals.reduce((n, x) => n + (amountOf(x) ?? 0), 0)} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(sl) => showStage(sl.label, sl.members)} /></div>}
       </section>
       )}
 
@@ -137,19 +134,10 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
               <button type="button" onClick={() => openView("leads")} className="text-[11px] font-medium text-sr-blue hover:underline">View leads</button>
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            {[
-              { label: "Open", value: money(deals.reduce((n, x) => n + (amountOf(x) ?? 0), 0)) },
-              { label: "Deals", value: String(deals.length) },
-              { label: "At risk accts", value: String(risks.length) },
-            ].map((t) => (
-              <div key={t.label} className="rounded-md bg-slate-50 px-1 py-1.5">
-                <div className="text-sm font-semibold text-slate-900">{t.value}</div>
-                <div className="text-[10px] text-slate-500">{t.label}</div>
-              </div>
-            ))}
+          <div className="grid gap-2 @lg:grid-cols-2">
+            <Donut title="Open amount by stage (click a slice)" slices={slices} total={deals.reduce((n, x) => n + (amountOf(x) ?? 0), 0)} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(sl) => showStage(sl.label, sl.members)} />
+            <Funnel title="Deals by stage (click a stage)" rows={funnel} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(stage) => showStage(stage, [stage])} />
           </div>
-          <Funnel title="Deals by stage (click a stage)" rows={funnel} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(stage) => showStage(stage, [stage])} />
         </section>
       )}
 

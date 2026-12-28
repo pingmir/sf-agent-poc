@@ -52,6 +52,8 @@ interface WorkspaceState {
   pinnedChips: Record<string, string>;
   /** The reusable data panel at the bottom: whichever chart point was clicked last. */
   drill: { key: string; title: string; records: ContextRecord[] } | null;
+  /** Docked: the data panel stays open when the user clicks elsewhere. */
+  drillDocked: boolean;
   reasoning: boolean;
   /** True once the current AI run has streamed its first field (until then the card shows a skeleton). */
   nbsFresh: boolean;
@@ -85,6 +87,7 @@ interface WorkspaceState {
   clearPins: () => void;
   openDrill: (key: string, title: string, records: ContextRecord[]) => void;
   closeDrill: () => void;
+  toggleDrillDock: () => void;
   openAttachModal: () => void;
   closeAttachModal: () => void;
   pinLookup: (item: CrmLookupItem) => void;
@@ -129,6 +132,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   pinnedRecordIds: [],
   pinnedChips: {},
   drill: null,
+  drillDocked: false,
   reasoning: false,
   nbsFresh: true,
   liveNbs: null,
@@ -177,6 +181,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }),
   openDrill: (key, title, records) => set({ drill: { key, title, records } }),
   closeDrill: () => set({ drill: null }),
+  toggleDrillDock: () => set((s) => ({ drillDocked: !s.drillDocked })),
   clearPins: () =>
     set({ chips: [], pinnedChips: {}, pinnedRecordIds: [], prompt: "", liveNbs: null, touched: panelsTouchedBy("pin-record"), toast: "Cleared all pins and the prompt." }),
   openAttachModal: () => set({ attachModalOpen: true }),
