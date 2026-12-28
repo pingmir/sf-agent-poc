@@ -15,7 +15,7 @@ const TITLES = {
 } as const;
 
 export function DockableDrawer() {
-  const { railTab, drawerCollapsed, drawerDocked, toggleCollapse, toggleDock } = useWorkspaceStore();
+  const { railTab, drawerCollapsed, drawerDocked, toggleCollapse, toggleDock, activePanel, setActivePanel } = useWorkspaceStore();
   if (drawerCollapsed) return null;
 
   const placement = drawerDocked
@@ -51,7 +51,10 @@ export function DockableDrawer() {
           </button>
         </div>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+      <div
+        onPointerDownCapture={() => setActivePanel(`right:${railTab}`)}
+        className={`flex min-h-0 flex-1 flex-col overflow-y-auto p-4 ${activePanel === `right:${railTab}` ? "ring-2 ring-inset ring-sr-coral" : ""}`}
+      >
         {railTab === "plan" && (
           <PanelFocus panel="plan">
             <PlanYourDayTab />

@@ -4,12 +4,8 @@ import type { ReactNode } from "react";
 import { type PanelId, useWorkspaceStore } from "@/store/useWorkspaceStore";
 
 // One light tone per panel so the stack is easy to tell apart at a glance.
-const TONES: Record<PanelId, string> = {
-  plan: "bg-sr-coral text-sr-navy", // same coral as the logo header
-  prompt: "bg-orange-50 text-orange-950",
-  nbs: "bg-sky-50 text-sky-950",
-  order: "bg-violet-50 text-violet-950",
-};
+const TONE = "bg-slate-100 text-slate-900"; // one neutral light grey for every panel header
+
 
 /**
  * Panel with a coloured header bar. Clicking anywhere on the bar shows or hides the panel.
@@ -33,7 +29,7 @@ export function CollapsiblePanel({ id, title, children }: { id: PanelId; title: 
         data-panel-toggle
         aria-expanded={open}
         onClick={() => toggle(id)}
-        className={`flex w-full items-center justify-between rounded-lg border-l-4 px-4 py-3 text-left text-[17px] font-semibold ${TONES[id]} ${active ? "border-sr-coral" : "border-transparent"} hover:brightness-95`}
+        className={`flex w-full items-center justify-between rounded-lg border-l-4 px-4 py-3 text-left text-[17px] font-semibold ${TONE} ${active ? "border-sr-coral" : "border-transparent"} hover:brightness-95`}
       >
         {title}
         <span className="text-xs font-medium opacity-70">{open ? "Hide ▲" : "Show ▼"}</span>
