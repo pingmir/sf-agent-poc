@@ -48,6 +48,8 @@ interface WorkspaceState {
   playbookLabel: string;
   nbsSource: string | null;
   pinnedRecordIds: string[];
+  /** chip text -> record Id, so removing a chip also unpins its record. */
+  pinnedChips: Record<string, string>;
   reasoning: boolean;
   /** True once the current AI run has streamed its first field (until then the card shows a skeleton). */
   nbsFresh: boolean;
@@ -119,6 +121,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   playbookLabel: isDemoMode ? PLAYBOOKS[0].playbookLabel : "Live CRM",
   nbsSource: null,
   pinnedRecordIds: [],
+  pinnedChips: {},
   reasoning: false,
   nbsFresh: true,
   liveNbs: null,
@@ -155,7 +158,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   openView: (view) => set({ leftView: view }),
   setPrompt: (prompt) => set({ prompt }),
   setIncludeSfData: (includeSfData) => set({ includeSfData }),
-  removeChip: (chip) => set((s) => ({ chips: s.chips.filter((c) => c !== chip) })),
+  removeChip: (chip) =>
+    set((s) => {
+      const id = s.pinnedChips[chip];
+      const rest = Object.fromEntries(Object.entries(s.pinnedChips).filter(([c]) => c !== chip));
+      return { chips: s.chips.filter((c) => c !== chip), pinnedChips: rest, pinnedRecordIds: id ? s.pinnedRecordIds.filter((x) => x !== id) : s.pinnedRecordIds };
+    }),
   openAttachModal: () => set({ attachModalOpen: true }),
   closeAttachModal: () => set({ attachModalOpen: false }),
 
@@ -190,7 +198,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       set({
         activePlaybookId: kind === "sales" ? id : null,
         activeOrderPlaybookId: kind === "order" ? id : null,
-        prompt: `Run the "${lp.title}" playbook on my live Salesforce data${get().pinnedRecordIds.length ? " and the records I pinned" : ""}. ${lp.desc}`,
+        prompt: `Run the "${lp.title}" playbook on my live Salesforce data. ${lp.desc}`,
+        chips: [],
+        pinnedRecordIds: [],
+        pinnedChips: {},
         playbookLabel: lp.playbookLabel,
         leftView: "home",
         liveNbs: null,
@@ -294,6 +305,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set((s) => ({
       chips: s.chips.includes(chip) ? s.chips : [...s.chips, chip],
       pinnedRecordIds: isSfId(r.id) && !s.pinnedRecordIds.includes(r.id) ? [...s.pinnedRecordIds, r.id].slice(-10) : s.pinnedRecordIds,
+      pinnedChips: isSfId(r.id) ? { ...s.pinnedChips, [chip]: r.id } : s.pinnedChips,
       attachModalOpen: false,
       touched: panelsTouchedBy("pin-record"),
       toast: `Pinned ${chip}.`,
@@ -301,11 +313,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   analyzeRecord: (r) => {
+    set({ chips: [], pinnedRecordIds: [], pinnedChips: {} }); // each action starts fresh
     get().pinRecord(r);
     set({ prompt: analyzePrompt(r), leftView: "home", liveNbs: null, touched: panelsTouchedBy("select-deal") });
   },
 
   runLiveAction: (a) => {
+    set({ chips: [], pinnedRecordIds: [], pinnedChips: {} }); // each action starts fresh
     const n = a.pinCount ?? 5;
     for (const r of a.records.slice(0, n)) get().pinRecord(r);
     set({
