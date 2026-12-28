@@ -61,3 +61,35 @@ export function orgLabel(instanceUrl: string | undefined): string {
 
 export const analyzePrompt = (r: Pick<ContextRecord, "type" | "name" | "detail">) =>
   `Analyze ${r.type} "${r.name}"${r.detail ? ` (${r.detail})` : ""} using my live Salesforce data, and recommend the fastest next step.`;
+
+export type RecordSort = "name" | "amount";
+export interface RecordFilter {
+  type: string; // "All" or an object type
+  query: string;
+  sort: RecordSort;
+}
+
+/** Opportunity detail starts with the amount ("75000 • Closed Won"); other types have none. */
+export function amountOf(r: ContextRecord): number | null {
+  const m = /^(\d+(?:\.\d+)?)\b/.exec(r.detail.trim());
+  return m ? Number(m[1]) : null;
+}
+
+/** Type chips with counts, "All" first, then types by count. */
+export function typeCounts(records: ContextRecord[]): { type: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const r of records) counts.set(r.type, (counts.get(r.type) ?? 0) + 1);
+  const rest = [...counts].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count || a.type.localeCompare(b.type));
+  return [{ type: "All", count: records.length }, ...rest];
+}
+
+/** Filter by type and a case-insensitive search over name, detail and status; then sort. Does not mutate. */
+export function filterRecords(records: ContextRecord[], f: RecordFilter): ContextRecord[] {
+  const q = f.query.trim().toLowerCase();
+  const out = records.filter(
+    (r) => (f.type === "All" || r.type === f.type) && (!q || `${r.name} ${r.detail} ${r.status ?? ""}`.toLowerCase().includes(q)),
+  );
+  return out.sort((a, b) =>
+    f.sort === "amount" ? (amountOf(b) ?? -1) - (amountOf(a) ?? -1) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name),
+  );
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeRecord, analyzePrompt, liveOrderSteps, openDeals, openLeads, orgLabel } from "./live-data";
+import { activeRecord, amountOf, analyzePrompt, filterRecords, typeCounts, liveOrderSteps, openDeals, openLeads, orgLabel } from "./live-data";
 import type { ContextRecord } from "./schemas";
 
 const rec = (id: string, type: string, status?: string): ContextRecord => ({ id, type, name: id, detail: "", status });
@@ -35,5 +35,25 @@ describe("live-data", () => {
   });
   it("builds a prompt from a record", () => {
     expect(analyzePrompt({ type: "Lead", name: "Tom", detail: "IT" })).toContain('Lead "Tom" (IT)');
+  });
+
+  describe("related records table", () => {
+    const deal = (name: string, amount: number, stage: string): ContextRecord => ({ id: name, type: "Opportunity", name, detail: `${amount} • ${stage}`, status: stage });
+    const rows = [deal("SR Deal B", 5000, "Prospecting"), deal("SR Deal A", 90000, "Negotiation/Review"), { ...rec("l1", "Lead"), name: "Tom Vance", detail: "IT" }];
+    it("parses the amount from the detail", () => {
+      expect(amountOf(rows[1])).toBe(90000);
+      expect(amountOf(rows[2])).toBeNull();
+    });
+    it("counts types, All first", () => {
+      expect(typeCounts(rows)).toEqual([{ type: "All", count: 3 }, { type: "Opportunity", count: 2 }, { type: "Lead", count: 1 }]);
+    });
+    it("filters by type and search, sorts by name or amount without mutating", () => {
+      const copy = [...rows];
+      expect(filterRecords(rows, { type: "Opportunity", query: "", sort: "name" }).map((r) => r.name)).toEqual(["SR Deal A", "SR Deal B"]);
+      expect(filterRecords(rows, { type: "All", query: "", sort: "amount" }).map((r) => r.name)).toEqual(["SR Deal A", "SR Deal B", "Tom Vance"]);
+      expect(filterRecords(rows, { type: "All", query: "negotiation", sort: "name" }).map((r) => r.name)).toEqual(["SR Deal A"]);
+      expect(filterRecords(rows, { type: "Lead", query: "deal", sort: "name" })).toEqual([]);
+      expect(rows).toEqual(copy);
+    });
   });
 });
