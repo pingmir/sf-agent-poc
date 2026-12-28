@@ -10,7 +10,7 @@ import { amountOf, openDeals, stageTotals } from "@/lib/live-data";
 import { accountRisks, amountBars, atRiskDeals, atRiskShare, dealsInStages, donutSlices, funnelRows, riskBlocks } from "@/lib/plan-charts";
 import { money } from "../ui/HBars";
 import { ActivityConsole } from "./ActivityConsole";
-import { Columns, Donut, Funnel, Treemap } from "../ui/PlanCharts";
+import { Donut, Funnel, Pie, Treemap } from "../ui/PlanCharts";
 import { SfLink } from "../ui/SfLink";
 
 // Demo fixtures know which console entity each priority belongs to; live plans only have text.
@@ -37,7 +37,7 @@ function PanelHeading({ id, tone, children, aside }: { id?: string; tone: string
 function SectionHeading({ n, title }: { n: number; title: string }) {
   return (
     <h3 className="flex items-center gap-3 text-base font-bold text-slate-900">
-      <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sr-coral text-lg font-extrabold text-sr-navy">
+      <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-lg font-extrabold text-slate-800">
         {n}
       </span>
       {title}
@@ -207,13 +207,13 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
         ))}
 
         {live && (
-          <Columns
-            title="Amount per priority deal (click a column)"
+          <Pie
+            title="Amount per priority deal (click a slice)"
             bars={priorityBars}
             selected={drillKey?.startsWith("deal:") ? drillKey.slice(5) : undefined}
             onSelect={(id) => {
               const rec = d.records.find((r) => r.id === id);
-              if (rec) openDrill(`deal:${id}`, rec.name, [rec], "Plan Your Day › Amount per priority deal (columns)");
+              if (rec) openDrill(`deal:${id}`, rec.name, [rec], "Plan Your Day › Amount per priority deal (pie)");
             }}
           />
         )}

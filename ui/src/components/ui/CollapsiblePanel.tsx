@@ -5,7 +5,7 @@ import { type PanelId, useWorkspaceStore } from "@/store/useWorkspaceStore";
 
 // One light tone per panel so the stack is easy to tell apart at a glance.
 const TONES: Record<PanelId, string> = {
-  plan: "bg-emerald-50 text-emerald-950",
+  plan: "bg-sr-coral text-sr-navy", // same coral as the logo header
   prompt: "bg-orange-50 text-orange-950",
   nbs: "bg-sky-50 text-sky-950",
   order: "bg-violet-50 text-violet-950",
