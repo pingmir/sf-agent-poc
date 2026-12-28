@@ -8,6 +8,7 @@ import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { amountOf, openDeals, stageTotals } from "@/lib/live-data";
 import { accountRisks, amountBars, atRiskDeals, atRiskShare, dealsInStages, donutSlices, funnelRows, riskBlocks } from "@/lib/plan-charts";
 import { money } from "../ui/HBars";
+import { ActivityConsole } from "./ActivityConsole";
 import { Donut, DotPlot, Funnel, Treemap } from "../ui/PlanCharts";
 import { SfLink } from "../ui/SfLink";
 
@@ -287,6 +288,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
         ))}
       </section>
       )}
+      {variant === "panel" && <ActivityConsole />}
     </div>
   );
 }

@@ -141,4 +141,22 @@ describe("live mode starts empty and stays real", () => {
     store.getState().setActivePanel("drill");
     expect(store.getState().activePanel).toBe("drill");
   });
+
+  it("writes the user's clicks, affected panels and AI result to the activity log", async () => {
+    const store = await liveStore();
+    const { useActivityLog } = await import("@/lib/activity"); // after liveStore, which resets the module registry
+    useActivityLog.getState().clear();
+    store.getState().analyzeRecord({ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "75000" });
+    store.getState().beginReasoning();
+    store.getState().applyFrame({ type: "context", records: [{ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "" }] });
+    store.getState().applyFrame({ type: "done", object: { nbsHeadline: "Call Acme", nbsRationale: "Why: closing soon", confidence: "90%", priority: "High", impact: "$75K" } as never });
+    const text = useActivityLog.getState().lines.map((l) => l.text).join("\n");
+    expect(text).toContain('You chose to analyze Opportunity "Acme"');
+    expect(text).toContain("updated: Next Best Step, Order Management, Related Records");
+    expect(text).toContain("Run AI Agent: sending your prompt with 1 pinned record");
+    expect(text).toContain("context received: 1 live CRM record");
+    expect(text).toContain("Next Best Step: Call Acme");
+    expect(text).toContain("why: closing soon");
+    expect(text).toContain("confidence 90%, priority High, est. impact $75K");
+  });
 });
