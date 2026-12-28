@@ -9,7 +9,7 @@ import { amountOf, openDeals, stageTotals } from "@/lib/live-data";
 import { accountRisks, amountBars, atRiskDeals, atRiskShare, dealsInStages, donutSlices, funnelRows, riskBlocks } from "@/lib/plan-charts";
 import { money } from "../ui/HBars";
 import { ActivityConsole } from "./ActivityConsole";
-import { Donut, DotPlot, Funnel, Treemap } from "../ui/PlanCharts";
+import { Columns, Donut, Funnel, Treemap } from "../ui/PlanCharts";
 import { SfLink } from "../ui/SfLink";
 
 // Demo fixtures know which console entity each priority belongs to; live plans only have text.
@@ -21,12 +21,15 @@ export function PlanYourDayTab() {
 }
 
 /** The plan's sections. "panel" (right drawer) adds a pipeline view and an accounts-at-risk panel; "main" is the full-width copy under Order Management. */
-/** Running position number on a Plan Your Day card. */
-function CardNumber({ n }: { n: number }) {
+/** Large numbered heading for a Plan Your Day section, so the rep can track where they are in the work. */
+function SectionHeading({ n, title }: { n: number; title: string }) {
   return (
-    <span aria-label={`Card ${n}`} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sr-coral text-xs font-semibold text-sr-navy">
-      {n}
-    </span>
+    <h3 className="flex items-center gap-3 text-base font-bold text-slate-900">
+      <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sr-coral text-lg font-extrabold text-sr-navy">
+        {n}
+      </span>
+      {title}
+    </h3>
   );
 }
 
@@ -75,10 +78,6 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
       ];
 
   const typeOf = (id?: string) => d.records.find((r) => r.id === id)?.type ?? "";
-  // One running number across the cards, top to bottom: summary, priorities, leads, watchlist.
-  const priorityCount = plan?.priorities.length ?? 0;
-  const numLeads = 2 + priorityCount;
-  const numWatch = (i: number) => numLeads + 1 + i;
   const live = !d.demo;
   const today = new Date().toISOString().slice(0, 10);
   const deals = openDeals(d.records);
@@ -157,10 +156,9 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
 
       {(variant === "main" || !live) && (
       <section className="space-y-2">
-        <h3 className="text-xs font-semibold text-slate-900">Deal-Closing Priorities</h3>
+        <SectionHeading n={1} title="Deal-Closing Priorities" />
 
         <div className="flex items-center gap-2 rounded-lg border border-slate-200 p-2.5">
-          <CardNumber n={1} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-xs font-medium text-slate-800">Pipeline Momentum &amp; Risk Summary</div>
             <div className="text-[11px] text-slate-500">{d.counts.opportunities} open deals in view</div>
@@ -174,7 +172,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
           </button>
         </div>
 
-        {(plan?.priorities ?? []).map((p, i) => (
+        {(plan?.priorities ?? []).map((p) => (
           <div
             key={p.title}
             role="button"
@@ -183,7 +181,6 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             onKeyDown={(e) => e.key === "Enter" && open(p.title, undefined, p.recordId)}
             className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2.5 hover:border-sr-sage/60"
           >
-            <CardNumber n={2 + i} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-xs font-medium text-slate-800">{p.title}</div>
               <div className="text-[11px] text-slate-500">{p.detail}</div>
@@ -193,19 +190,18 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
         ))}
 
         {live && (
-          <DotPlot
-            title="Amount per priority deal (click a dot)"
+          <Columns
+            title="Amount per priority deal (click a column)"
             bars={priorityBars}
             selected={drillKey?.startsWith("deal:") ? drillKey.slice(5) : undefined}
             onSelect={(id) => {
               const rec = d.records.find((r) => r.id === id);
-              if (rec) openDrill(`deal:${id}`, rec.name, [rec], "Plan Your Day › Amount per priority deal (dot plot)");
+              if (rec) openDrill(`deal:${id}`, rec.name, [rec], "Plan Your Day › Amount per priority deal (columns)");
             }}
           />
         )}
 
         <div className="flex items-center gap-2 rounded-lg border border-slate-200 p-2.5">
-          <CardNumber n={numLeads} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-xs font-medium text-slate-800">
               Inbound Leads — {d.counts.leads} Qualified Signals
@@ -225,7 +221,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
 
       {(variant === "main" || !live) && (
       <section className="space-y-1.5">
-        <h3 className="text-xs font-semibold text-slate-900">Priority Tasks (LLM Recommended)</h3>
+        <SectionHeading n={2} title="Priority Tasks (LLM Recommended)" />
         {(plan?.tasks ?? []).map((t, i) => (
           <label key={t} className="flex cursor-pointer items-start gap-2 text-xs text-slate-700">
             <input
@@ -257,7 +253,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
         </section>
       ) : (
       <section className="space-y-1.5">
-        <h3 className="text-xs font-semibold text-slate-900">Accounts To Watch (At Risk)</h3>
+        <SectionHeading n={3} title="Accounts To Watch (At Risk)" />
         {live && share.open > 0 && (
           <button
             type="button"
@@ -276,9 +272,8 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             </div>
           </button>
         )}
-        {(plan?.watchlist ?? []).map((w, i) => (
+        {(plan?.watchlist ?? []).map((w) => (
           <div key={w.label} className="flex items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 text-xs hover:border-sr-sage/60">
-            <CardNumber n={numWatch(i)} />
             <button type="button" onClick={() => open("", w.label, w.recordId)} className="block min-w-0 flex-1 text-left">
               <span className="block font-medium text-slate-800">{w.label}</span>
               <span className="block text-[11px] text-amber-700">{w.note}</span>

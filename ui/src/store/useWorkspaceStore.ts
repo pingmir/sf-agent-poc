@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { isDemoMode } from "@/lib/config";
-import { describeTouched, logActivity } from "@/lib/activity";
+import { describeTouched, logActivity, useActivityLog } from "@/lib/activity";
 import { analyzePrompt, removeNameFromPrompt } from "@/lib/live-data";
 import { createRecord } from "@/lib/create-record";
 import { validateAttachment, type FileLike } from "@/lib/file-validator";
@@ -83,6 +83,8 @@ interface WorkspaceState {
   toast: string | null;
 
   selectRailTab: (tab: RailTab) => void;
+  /** Back to the state of a fresh page load (Home button). */
+  resetWorkspace: () => void;
   toggleCollapse: () => void;
   toggleDock: () => void;
   navigateHome: () => void;
@@ -169,9 +171,44 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   lastCreated: null,
   toast: null,
 
+  resetWorkspace: () => {
+    useActivityLog.getState().clear();
+    set({
+      railTab: "plan",
+      leftView: "home",
+      drawerCollapsed: false,
+      drawerDocked: true,
+      prompt: isDemoMode ? PLAYBOOKS[0].prompt : "",
+      chips: isDemoMode ? [...DEFAULT_CHIPS] : [],
+      includeSfData: true,
+      attachedFiles: [],
+      attachModalOpen: false,
+      activePlaybookId: isDemoMode ? PLAYBOOKS[0].id : null,
+      activeOrderPlaybookId: null,
+      playbookLabel: isDemoMode ? PLAYBOOKS[0].playbookLabel : "Live CRM",
+      nbsSource: null,
+      pinnedRecordIds: [],
+      pinnedChips: {},
+      drill: null,
+      drillDocked: false,
+      leftPanels: { plan: false, prompt: true, nbs: true, order: true },
+      panelSnapshot: null,
+      activePanel: null,
+      reasoning: false,
+      nbsFresh: true,
+      liveNbs: null,
+      touched: [],
+      entities: cloneEntities(),
+      activeEntityKey: "acme",
+      orderViewMode: "command",
+      showOrderStatus: false,
+      completedTasks: [],
+      toast: null,
+    });
+  },
   selectRailTab: (tab) => {
     if (tab === "home") {
-      set({ leftView: "home" });
+      get().resetWorkspace();
       return;
     }
     const s = get();
