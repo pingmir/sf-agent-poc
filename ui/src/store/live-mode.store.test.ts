@@ -94,4 +94,14 @@ describe("live mode starts empty and stays real", () => {
     const s = store.getState();
     expect([s.chips, s.pinnedRecordIds, s.prompt, s.liveNbs]).toEqual([[], [], "", null]);
   });
+
+  it("the data panel shows the last chart point clicked and can be closed", async () => {
+    const store = await liveStore();
+    const rec = (id: string) => ({ id, type: "Opportunity", name: id, detail: "1 • Prospecting" });
+    store.getState().openDrill("stage:Prospecting", "Prospecting · 2 deals", [rec("a"), rec("b")]);
+    store.getState().openDrill("acct:Acme", "Acme · 1 deal at risk", [rec("c")]);
+    expect(store.getState().drill).toMatchObject({ key: "acct:Acme", records: [{ id: "c" }] });
+    store.getState().closeDrill();
+    expect(store.getState().drill).toBeNull();
+  });
 });

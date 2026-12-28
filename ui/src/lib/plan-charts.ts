@@ -57,6 +57,8 @@ export interface Slice {
   label: string;
   value: number;
   share: number;
+  /** Source labels behind this slice ("Other" lists the stages it groups). */
+  members: string[];
 }
 
 /** Biggest `top` items plus one "Other" slice; shares sum to 1. Zero-value items are dropped. */
@@ -66,7 +68,8 @@ export function donutSlices(items: { label: string; value: number }[], top = 5):
   if (total === 0) return [];
   const head = sorted.slice(0, top);
   const rest = sorted.slice(top).reduce((n, i) => n + i.value, 0);
-  const all = rest > 0 ? [...head, { label: "Other", value: rest }] : head;
+  const tail = sorted.slice(top);
+  const all = rest > 0 ? [...head.map((h) => ({ ...h, members: [h.label] })), { label: "Other", value: rest, members: tail.map((t) => t.label) }] : head.map((h) => ({ ...h, members: [h.label] }));
   return all.map((i) => ({ ...i, share: i.value / total }));
 }
 
@@ -95,4 +98,17 @@ export function atRiskShare(records: ContextRecord[], today: string): { atRisk: 
   const open = openDeals(records).reduce((n, d) => n + (amountOf(d) ?? 0), 0);
   const atRisk = accountRisks(records, today, Infinity).reduce((n, a) => n + a.atRisk, 0);
   return { atRisk, open, share: open > 0 ? atRisk / open : 0 };
+}
+
+/** Open deals in any of the given stages, biggest first. */
+export function dealsInStages(records: ContextRecord[], stages: string[]): ContextRecord[] {
+  return openDeals(records).filter((d) => stages.includes(d.status ?? "")).sort((a, b) => (amountOf(b) ?? 0) - (amountOf(a) ?? 0) || a.name.localeCompare(b.name));
+}
+
+/** Open deals that are overdue or have no activity in 14 days (all accounts, or one), biggest first. */
+export function atRiskDeals(records: ContextRecord[], today: string, account?: string): ContextRecord[] {
+  const t = dayNumber(today);
+  return openDeals(records)
+    .filter((d) => (!account || d.accountName === account) && ((d.closeDate && dayNumber(d.closeDate) < t) || !d.lastActivity || dayNumber(d.lastActivity) < t - ACTION_THRESHOLDS.staleDays))
+    .sort((a, b) => (amountOf(b) ?? 0) - (amountOf(a) ?? 0) || a.name.localeCompare(b.name));
 }

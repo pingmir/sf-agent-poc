@@ -30,12 +30,13 @@ describe("plan charts", () => {
   });
 });
 
-import { atRiskShare, donutSlices, funnelRows, riskBlocks } from "./plan-charts";
+import { atRiskDeals, atRiskShare, dealsInStages, donutSlices, funnelRows, riskBlocks } from "./plan-charts";
 
 describe("plan chart shapes", () => {
   it("donut keeps the top N, groups the rest as Other, shares sum to 1", () => {
     const s = donutSlices([{ label: "a", value: 50 }, { label: "b", value: 30 }, { label: "c", value: 10 }, { label: "d", value: 10 }, { label: "zero", value: 0 }], 2);
     expect(s.map((x) => [x.label, x.share])).toEqual([["a", 0.5], ["b", 0.3], ["Other", 0.2]]);
+    expect(s[2].members).toEqual(["c", "d"]);
     expect(donutSlices([])).toEqual([]);
   });
   it("funnel scales widths to the biggest stage with a floor", () => {
@@ -56,5 +57,21 @@ describe("plan chart shapes", () => {
       { id: "2", type: "Opportunity", name: "2", detail: "300 • Prospecting", status: "Prospecting", closeDate: "2026-06-01", lastActivity: "2026-01-09", accountName: "B" },
     ], "2026-01-10");
     expect(r).toEqual({ atRisk: 100, open: 400, share: 0.25 });
+  });
+});
+
+describe("drill-down selections", () => {
+  const d = (id: string, account: string, amount: number, stage: string, closeDate: string, lastActivity?: string): ContextRecord => ({
+    id, type: "Opportunity", name: id, detail: `${amount} • ${stage}`, status: stage, closeDate, lastActivity, accountName: account,
+  });
+  const recs = [d("a", "Acme", 100, "Prospecting", "2025-12-01", "2026-01-09"), d("b", "Acme", 300, "Prospecting", "2026-06-01"), d("c", "Beta", 50, "Qualification", "2026-06-01", "2026-01-09"), d("w", "Acme", 999, "Closed Won", "2025-01-01")];
+  it("lists open deals in the chosen stages, biggest first", () => {
+    expect(dealsInStages(recs, ["Prospecting"]).map((r) => r.id)).toEqual(["b", "a"]);
+    expect(dealsInStages(recs, ["Prospecting", "Qualification"]).map((r) => r.id)).toEqual(["b", "a", "c"]);
+  });
+  it("lists at-risk deals overall or for one account", () => {
+    expect(atRiskDeals(recs, "2026-01-10").map((r) => r.id)).toEqual(["b", "a"]);
+    expect(atRiskDeals(recs, "2026-01-10", "Beta")).toEqual([]);
+    expect(atRiskDeals(recs, "2026-01-10", "Acme").map((r) => r.id)).toEqual(["b", "a"]);
   });
 });

@@ -6,9 +6,9 @@ import { ApiError } from "@/lib/api-client";
 import type { EntityKey } from "@/lib/types";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { amountOf, openDeals, stageTotals } from "@/lib/live-data";
-import { accountRisks, amountBars, atRiskShare, donutSlices, funnelRows, riskBlocks, taskProgress } from "@/lib/plan-charts";
+import { accountRisks, amountBars, atRiskDeals, atRiskShare, dealsInStages, donutSlices, funnelRows, riskBlocks } from "@/lib/plan-charts";
 import { money } from "../ui/HBars";
-import { Donut, DotPlot, Funnel, Gauge, Ring, Treemap } from "../ui/PlanCharts";
+import { Donut, DotPlot, Funnel, Gauge, Treemap } from "../ui/PlanCharts";
 import { SfLink } from "../ui/SfLink";
 
 const compact = (n: number) => (n >= 1000 ? `$${Math.round(n / 1000)}K` : `$${n}`);
@@ -23,7 +23,8 @@ export function PlanYourDayTab() {
 
 /** The plan's sections. "panel" (right drawer) adds a pipeline view and an accounts-at-risk panel; "main" is the full-width copy under Order Management. */
 export function PlanSections({ variant }: { variant: "panel" | "main" }) {
-  const { completedTasks, toggleTask, openView, selectEntity, loadDealIntoPrompt, analyzeRecord, runLiveAction } = useWorkspaceStore();
+  const { completedTasks, toggleTask, openView, selectEntity, loadDealIntoPrompt, analyzeRecord, runLiveAction, openDrill } = useWorkspaceStore();
+  const drillKey = useWorkspaceStore((s) => s.drill?.key);
   const q = useInit();
   const planQ = usePlan(Boolean(q.data?.planPending));
 
@@ -73,9 +74,13 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
   const slices = donutSlices(stages.map((x) => ({ label: x.stage, value: x.amount })));
   const funnel = funnelRows(stages);
   const share = atRiskShare(d.records, today);
+  const plural = (n: number) => `${n} deal${n === 1 ? "" : "s"}`;
+  const showStage = (label: string, stages: string[]) => {
+    const rows = dealsInStages(d.records, stages);
+    openDrill(`stage:${label}`, `${label} · ${plural(rows.length)}`, rows);
+  };
   const priorityBars = amountBars((plan?.priorities ?? []).map((p) => ({ label: p.title, recordId: p.recordId })), d.records);
   const risks = accountRisks(d.records, today);
-  const tasks = taskProgress(plan?.tasks.length ?? 0, completedTasks);
 
   const open = (title: string, label?: string, recordId?: string) => {
     const rec = !d.demo && recordId ? d.records.find((r) => r.id === recordId) : undefined;
@@ -119,7 +124,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             </div>
           ))}
         </dl>
-        {live && <div className="mt-3"><Donut title="Open amount by stage" slices={slices} total={deals.reduce((n, x) => n + (amountOf(x) ?? 0), 0)} /></div>}
+        {live && <div className="mt-3"><Donut title="Open amount by stage (click a slice)" slices={slices} total={deals.reduce((n, x) => n + (amountOf(x) ?? 0), 0)} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(sl) => showStage(sl.label, sl.members)} /></div>}
       </section>
       )}
 
@@ -127,7 +132,10 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
         <section aria-labelledby="pipeline-view-heading" className="space-y-2">
           <div className="flex items-center justify-between">
             <h3 id="pipeline-view-heading" className="text-xs font-semibold text-slate-900">Pipeline View</h3>
-            <button type="button" onClick={() => openView("briefing")} className="text-[11px] font-medium text-sr-blue hover:underline">Open briefing</button>
+            <span className="flex gap-3">
+              <button type="button" onClick={() => openView("briefing")} className="text-[11px] font-medium text-sr-blue hover:underline">Open briefing</button>
+              <button type="button" onClick={() => openView("leads")} className="text-[11px] font-medium text-sr-blue hover:underline">View leads</button>
+            </span>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
             {[
@@ -141,10 +149,11 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
               </div>
             ))}
           </div>
-          <Funnel title="Deals by stage" rows={funnel} />
+          <Funnel title="Deals by stage (click a stage)" rows={funnel} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(stage) => showStage(stage, [stage])} />
         </section>
       )}
 
+      {(variant === "main" || !live) && (
       <section className="space-y-2">
         <h3 className="text-xs font-semibold text-slate-900">Deal-Closing Priorities</h3>
 
@@ -179,7 +188,17 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
           </div>
         ))}
 
-        {live && <DotPlot title="Amount per priority deal" bars={priorityBars} />}
+        {live && (
+          <DotPlot
+            title="Amount per priority deal (click a dot)"
+            bars={priorityBars}
+            selected={drillKey?.startsWith("deal:") ? drillKey.slice(5) : undefined}
+            onSelect={(id) => {
+              const rec = d.records.find((r) => r.id === id);
+              if (rec) openDrill(`deal:${id}`, rec.name, [rec]);
+            }}
+          />
+        )}
 
         <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 p-2.5">
           <div className="min-w-0">
@@ -197,7 +216,9 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
           </button>
         </div>
       </section>
+      )}
 
+      {(variant === "main" || !live) && (
       <section className="space-y-1.5">
         <h3 className="text-xs font-semibold text-slate-900">Priority Tasks (LLM Recommended)</h3>
         {(plan?.tasks ?? []).map((t, i) => (
@@ -211,20 +232,38 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             <span className={completedTasks.includes(i) ? "text-slate-400 line-through" : ""}>{t}</span>
           </label>
         ))}
-        {live && <Ring title="Task progress" done={tasks.done} total={tasks.total} />}
       </section>
+      )}
 
       {live && variant === "panel" ? (
         <section aria-labelledby="risk-heading" className="space-y-1.5">
           <h3 id="risk-heading" className="text-xs font-semibold text-slate-900">Accounts To Watch Out For</h3>
           <p className="text-[11px] text-slate-500">Open deals past their close date or with nothing logged in 14 days.</p>
-          <Treemap title="Amount at risk by account" blocks={riskBlocks(risks)} />
+          <Treemap
+            title="Amount at risk by account (click a block)"
+            blocks={riskBlocks(risks)}
+            selected={drillKey?.startsWith("acct:") ? drillKey.slice(5) : undefined}
+            onSelect={(name) => {
+              const rows = atRiskDeals(d.records, today, name);
+              openDrill(`acct:${name}`, `${name} · ${plural(rows.length)} at risk`, rows);
+            }}
+          />
           {risks.length === 0 && <p className="text-xs text-slate-500">No accounts at risk in the loaded deals.</p>}
         </section>
       ) : (
       <section className="space-y-1.5">
         <h3 className="text-xs font-semibold text-slate-900">Accounts To Watch (At Risk)</h3>
-        {live && <Gauge title="Open amount at risk" share={share.share} atRisk={share.atRisk} open={share.open} />}
+        {live && <Gauge
+          title="Open amount at risk"
+          share={share.share}
+          atRisk={share.atRisk}
+          open={share.open}
+          selected={drillKey === "risk:all"}
+          onSelect={() => {
+            const rows = atRiskDeals(d.records, today);
+            openDrill("risk:all", `All at-risk deals · ${plural(rows.length)}`, rows);
+          }}
+        />}
         {(plan?.watchlist ?? []).map((w) => (
           <div key={w.label} className="flex items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 text-xs hover:border-sr-sage/60">
             <button type="button" onClick={() => open("", w.label, w.recordId)} className="block min-w-0 flex-1 text-left">
