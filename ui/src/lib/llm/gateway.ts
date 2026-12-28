@@ -20,7 +20,10 @@ const modelName = (model: LanguageModel) => (typeof model === "string" ? model :
 type Usage = { inputTokens?: number; outputTokens?: number } | undefined;
 const usageOf = (u: Usage) => ({ inputTokens: u?.inputTokens, outputTokens: u?.outputTokens });
 
-export async function generatePlan(model: LanguageModel, context: unknown): Promise<Plan> {
+/** Bounds the whole call including retries, so a rate-limited model cannot hang the panel. */
+export const PLAN_TIMEOUT_MS = 20_000;
+
+export async function generatePlan(model: LanguageModel, context: unknown, timeoutMs = PLAN_TIMEOUT_MS): Promise<Plan> {
   const prompt = dataBlock(context);
   debugDump("plan prompt", { system: PLAN_SYSTEM, prompt });
   const t0 = performance.now();
@@ -33,6 +36,7 @@ export async function generatePlan(model: LanguageModel, context: unknown): Prom
       output: Output.object({ schema: RawPlanSchema }),
       temperature: 0.2,
       maxRetries: 1,
+      abortSignal: AbortSignal.timeout(timeoutMs),
     });
     debugDump("plan raw output", output);
     const plan = sanitizePlan(output);

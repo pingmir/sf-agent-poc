@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { isDemoMode } from "./config";
 import type { WorkflowKey } from "./types";
-import { ApiError, postQuickCreate, fetchInit, runOrderCommand, searchRecords, streamReason, uploadFile } from "./api-client";
+import { ApiError, postQuickCreate, fetchInit, fetchPlan, runOrderCommand, searchRecords, streamReason, uploadFile } from "./api-client";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 
 export function useInit() {
@@ -15,6 +15,11 @@ export function useInit() {
     staleTime: 60_000,
     retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 1,
   });
+}
+
+/** The AI plan, fetched after init so a slow model never delays the counts. Only in live mode. */
+export function usePlan(enabled: boolean) {
+  return useQuery({ queryKey: ["workspace-plan"], queryFn: () => fetchPlan(), enabled, staleTime: 60_000, retry: false });
 }
 
 export function useDebounced<T>(value: T, ms = 300): T {

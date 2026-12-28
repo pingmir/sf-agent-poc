@@ -1,7 +1,7 @@
 "use client";
 
 import { PLAN_KPIS, PLAN_PRIORITIES, PLAN_WATCHLIST } from "@/lib/mock-data";
-import { useInit } from "@/lib/hooks";
+import { useInit, usePlan } from "@/lib/hooks";
 import { ApiError } from "@/lib/api-client";
 import type { EntityKey } from "@/lib/types";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
@@ -16,6 +16,7 @@ const entityFor = (title: string, label?: string): EntityKey | undefined =>
 export function PlanYourDayTab() {
   const { completedTasks, toggleTask, openView, selectEntity, loadDealIntoPrompt } = useWorkspaceStore();
   const q = useInit();
+  const planQ = usePlan(Boolean(q.data?.planPending));
 
   if (q.isPending) {
     return (
@@ -44,7 +45,9 @@ export function PlanYourDayTab() {
   }
 
   const d = q.data;
-  const plan = d.plan;
+  const plan = d.plan ?? planQ.data?.plan ?? null;
+  const planError = d.planError ?? planQ.data?.planError ?? (planQ.isError ? planQ.error.message : undefined);
+  const planLoading = Boolean(d.planPending) && planQ.isPending;
   const kpis = d.demo
     ? PLAN_KPIS
     : [
@@ -69,15 +72,15 @@ export function PlanYourDayTab() {
     <div className="space-y-4">
       <p className="text-xs text-slate-500">LLM-reasoned deal priorities for {d.user.name}</p>
 
-      {d.planError && (
+      {planError && (
         <p role="status" className="rounded-md bg-amber-50 p-2 text-[11px] text-amber-900">
-          {d.planError}
+          {planError}
         </p>
       )}
 
       <section className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
         <h3 className="text-[11px] font-semibold uppercase tracking-wide text-sr-sage">AI Deal Focus</h3>
-        <p className="mt-1 text-xs leading-relaxed text-slate-800">{plan?.focus ?? "Plan not available yet."}</p>
+        <p className="mt-1 text-xs leading-relaxed text-slate-800">{plan?.focus ?? (planLoading ? "Generating your plan…" : "Plan not available yet.")}</p>
         <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
           {kpis.map((k) => (
             <div key={k.label} className="rounded-md bg-white px-1 py-1.5">

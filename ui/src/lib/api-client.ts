@@ -34,6 +34,12 @@ export async function fetchInit(f: typeof fetch = fetch): Promise<InitResponse> 
   return (await res.json()) as InitResponse;
 }
 
+export async function fetchPlan(f: typeof fetch = fetch): Promise<{ plan: InitResponse["plan"]; planError?: string }> {
+  const res = await f("/api/v1/workspace/plan", { cache: "no-store" });
+  if (!res.ok) return fail(res);
+  return (await res.json()) as { plan: InitResponse["plan"]; planError?: string };
+}
+
 export async function searchRecords(term: string, f: typeof fetch = fetch): Promise<SearchResponseHit[]> {
   const res = await f("/api/v1/salesforce/search", {
     method: "POST",
