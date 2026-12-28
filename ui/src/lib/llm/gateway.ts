@@ -20,7 +20,10 @@ const modelName = (model: LanguageModel) => (typeof model === "string" ? model :
 type Usage = { inputTokens?: number; outputTokens?: number } | undefined;
 const usageOf = (u: Usage) => ({ inputTokens: u?.inputTokens, outputTokens: u?.outputTokens });
 
-/** Bounds the whole call including retries, so a rate-limited model cannot hang the panel. */
+/**
+ * Bounds the whole call. The SDK's own backoff retry is off for the plan (it hid the real error behind a timeout);
+ * one manual retry covers a transient 5xx, and a 429 or 403 surfaces at once with its status.
+ */
 export const PLAN_TIMEOUT_MS = 20_000;
 
 export async function generatePlan(model: LanguageModel, context: unknown, timeoutMs = PLAN_TIMEOUT_MS): Promise<Plan> {
@@ -28,16 +31,28 @@ export async function generatePlan(model: LanguageModel, context: unknown, timeo
   debugDump("plan prompt", { system: PLAN_SYSTEM, prompt });
   const t0 = performance.now();
   const base: Pick<TraceInfo, "kind" | "model"> = { kind: "plan", model: modelName(model) };
-  try {
-    const { output, usage, finishReason } = await generateText({
+  const signal = AbortSignal.timeout(timeoutMs);
+  const attempt = () =>
+    generateText({
       model,
       system: PLAN_SYSTEM,
       prompt,
       output: Output.object({ schema: RawPlanSchema }),
       temperature: 0.2,
-      maxRetries: 1,
-      abortSignal: AbortSignal.timeout(timeoutMs),
+      maxRetries: 0,
+      abortSignal: signal,
     });
+  try {
+    let result;
+    try {
+      result = await attempt();
+    } catch (e) {
+      const status = (e as { statusCode?: number }).statusCode;
+      if (typeof status !== "number" || status < 500 || signal.aborted) throw e;
+      await new Promise((r) => setTimeout(r, 1000));
+      result = await attempt();
+    }
+    const { output, usage, finishReason } = result;
     debugDump("plan raw output", output);
     const plan = sanitizePlan(output);
     logTrace({ ...base, ms: performance.now() - t0, outcome: "ok", finishReason, ...usageOf(usage) });
