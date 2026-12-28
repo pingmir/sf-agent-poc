@@ -58,6 +58,8 @@ interface WorkspaceState {
   leftPanels: LeftPanels;
   /** Panel states before the data panel opened, restored when it closes. */
   panelSnapshot: LeftPanels | null;
+  /** The panel the user last clicked or focused (gets the coral outline). */
+  activePanel: ActivePanel | null;
   reasoning: boolean;
   /** True once the current AI run has streamed its first field (until then the card shows a skeleton). */
   nbsFresh: boolean;
@@ -93,6 +95,7 @@ interface WorkspaceState {
   /** `restore` false keeps the panels as they are (the user is toggling one right now). */
   closeDrill: (restore?: boolean) => void;
   togglePanel: (id: PanelId) => void;
+  setActivePanel: (id: ActivePanel | null) => void;
   toggleDrillDock: () => void;
   openAttachModal: () => void;
   closeAttachModal: () => void;
@@ -123,6 +126,7 @@ interface WorkspaceState {
 
 export type PanelId = "plan" | "prompt" | "nbs" | "order";
 export type LeftPanels = Record<PanelId, boolean>;
+export type ActivePanel = PanelId | "drill";
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   railTab: "plan",
@@ -144,6 +148,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   drillDocked: false,
   leftPanels: { plan: false, prompt: true, nbs: true, order: true },
   panelSnapshot: null,
+  activePanel: null,
   reasoning: false,
   nbsFresh: true,
   liveNbs: null,
@@ -198,7 +203,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       leftPanels: { ...s.leftPanels, plan: false, nbs: false, order: false },
     })),
   closeDrill: (restore = true) => set((s) => ({ drill: null, panelSnapshot: null, leftPanels: restore && s.panelSnapshot ? s.panelSnapshot : s.leftPanels })),
-  togglePanel: (id) => set((s) => ({ leftPanels: { ...s.leftPanels, [id]: !s.leftPanels[id] } })),
+  togglePanel: (id) => set((s) => ({ leftPanels: { ...s.leftPanels, [id]: !s.leftPanels[id] }, activePanel: id })),
+  setActivePanel: (id) => set({ activePanel: id }),
   toggleDrillDock: () => set((s) => ({ drillDocked: !s.drillDocked })),
   clearPins: () =>
     set({ chips: [], pinnedChips: {}, pinnedRecordIds: [], prompt: "", liveNbs: null, touched: panelsTouchedBy("pin-record"), toast: "Cleared all pins and the prompt." }),

@@ -44,12 +44,12 @@ function DemoOrderManagementCard() {
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id="om-heading" className="text-sm font-semibold text-slate-900">
+          <h2 id="om-heading" className="sr-only">
             Order Management
           </h2>
-          <p className="text-[11px] text-slate-500">{e.badge}</p>
+          <p className="text-xs text-slate-500">{e.badge}</p>
         </div>
-        <div role="group" aria-label="Order view mode" className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium">
+        <div role="group" aria-label="Order view mode" className="flex rounded-lg bg-slate-100 p-0.5 text-sm font-medium">
           <button
             type="button"
             aria-pressed={command}
@@ -70,15 +70,15 @@ function DemoOrderManagementCard() {
       </div>
 
       <PipelineBreadcrumb entity={e} accent={accent} />
-      <p className="mt-2 text-xs text-slate-600">{summary}</p>
+      <p className="mt-2 text-sm text-slate-600">{summary}</p>
 
       {command ? <CommandView e={e} gates={gates} next={nextAction} /> : <StandardView e={e} meta={meta} />}
 
       {showOrderStatus && (
         <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-slate-900">Fulfillment Tracker • {e.orderId}</h3>
-            <button type="button" onClick={hideOrderStatus} className="text-[11px] text-slate-500 hover:underline">
+            <h3 className="text-sm font-semibold text-slate-900">Fulfillment Tracker • {e.orderId}</h3>
+            <button type="button" onClick={hideOrderStatus} className="text-xs text-slate-500 hover:underline">
               Hide
             </button>
           </div>
@@ -89,7 +89,7 @@ function DemoOrderManagementCard() {
               return (
                 <li
                   key={t}
-                  className={`rounded-md border px-2 py-1.5 text-[11px] font-medium ${
+                  className={`rounded-md border px-2 py-1.5 text-xs font-medium ${
                     done ? stepStyle.done : active ? stepStyle.active : stepStyle.pending
                   }`}
                 >
@@ -124,7 +124,7 @@ function CommandView({
       <div className="flex items-center gap-3">
         <div className="text-2xl font-semibold text-sr-sage">{pct}%</div>
         <div className="flex-1">
-          <div className="text-xs font-medium text-slate-800">Order Readiness</div>
+          <div className="text-sm font-medium text-slate-800">Order Readiness</div>
           <div
             role="progressbar"
             aria-valuenow={pct}
@@ -136,7 +136,7 @@ function CommandView({
             <div className="h-1.5 rounded-full bg-sr-sage" style={{ width: `${pct}%` }} />
           </div>
         </div>
-        <div className="text-[11px] text-slate-500">{passed} of 4 gates cleared</div>
+        <div className="text-xs text-slate-500">{passed} of 4 gates cleared</div>
       </div>
 
       <ul className="grid gap-2 sm:grid-cols-2" aria-label="Pre-flight readiness gates">
@@ -149,15 +149,15 @@ function CommandView({
           >
             <span
               aria-hidden
-              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                 g.ok ? "bg-emerald-100 text-emerald-700" : g.active ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-400"
               }`}
             >
               {g.ok ? "✓" : g.active ? "!" : "•"}
             </span>
             <span className="min-w-0">
-              <span className="block text-xs font-semibold text-slate-800">{g.title}</span>
-              <span className="block text-[11px] text-slate-500">{g.detail}</span>
+              <span className="block text-sm font-semibold text-slate-800">{g.title}</span>
+              <span className="block text-xs text-slate-500">{g.detail}</span>
             </span>
           </li>
         ))}
@@ -165,17 +165,17 @@ function CommandView({
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-sr-sage/10 p-3">
         <div>
-          <div className="text-[11px] uppercase tracking-wide text-slate-500">Primary action</div>
-          <div className="text-sm font-semibold text-slate-900">{next.label}</div>
-          <div className="text-[11px] text-slate-500">{meta.billingTerms}</div>
+          <div className="text-xs uppercase tracking-wide text-slate-500">Primary action</div>
+          <div className="text-base font-semibold text-slate-900">{next.label}</div>
+          <div className="text-xs text-slate-500">{meta.billingTerms}</div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="rounded-full bg-white px-2.5 py-1 text-[11px] text-slate-600">{meta.sla}</span>
+          <span className="rounded-full bg-white px-2.5 py-1 text-xs text-slate-600">{meta.sla}</span>
           <button
             type="button"
             disabled={pending}
             onClick={() => executeOrder(next.key)}
-            className="rounded-md bg-sr-sage px-4 py-2 text-xs font-semibold text-white hover:bg-sr-sage-hover"
+            className="rounded-md bg-sr-sage px-4 py-2 text-sm font-semibold text-white hover:bg-sr-sage-hover"
           >
             {next.label}
           </button>
@@ -184,15 +184,15 @@ function CommandView({
 
       <div className="flex flex-wrap gap-1.5" aria-label="Milestones">
         {WORKFLOW_ACTIONS.map((a) => (
-          <span key={a.key} className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${stepStyle[e.workflow[a.key]]}`}>
+          <span key={a.key} className={`rounded-full border px-2.5 py-1 text-xs font-medium ${stepStyle[e.workflow[a.key]]}`}>
             {a.label} • {stepLabel[e.workflow[a.key]]}
           </span>
         ))}
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-[11px]">
-          <caption className="mb-1 text-left text-xs font-semibold text-slate-900">Commercial &amp; Line-Item Snapshot</caption>
+        <table className="w-full text-left text-xs">
+          <caption className="mb-1 text-left text-sm font-semibold text-slate-900">Commercial &amp; Line-Item Snapshot</caption>
           <thead className="text-slate-500">
             <tr>
               <th className="py-1 pr-2 font-medium">Product</th>
@@ -232,9 +232,9 @@ function StandardView({ e, meta }: { e: OrderEntity; meta: (typeof ORDER_META)[k
       <div className="grid gap-2 sm:grid-cols-2">
         {cards.map((c) => (
           <div key={c.title} className="rounded-lg border border-slate-200 bg-slate-50/60 p-2.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-sr-blue">{c.title}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-sr-blue">{c.title}</div>
             {c.lines.map((l) => (
-              <div key={l} className="text-[11px] text-slate-700">
+              <div key={l} className="text-xs text-slate-700">
                 {l}
               </div>
             ))}
@@ -258,10 +258,10 @@ function StandardView({ e, meta }: { e: OrderEntity; meta: (typeof ORDER_META)[k
                     : "border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100"
               }`}
             >
-              <span className="block text-[10px] opacity-70">Step {i + 1}</span>
-              <span className="block text-xs font-semibold">{a.label}</span>
-              <span className="block text-[10px] opacity-80">{a.sub(e)}</span>
-              <span className="mt-1 block text-[10px] font-medium">{stepLabel[st]}</span>
+              <span className="block text-[11px] opacity-70">Step {i + 1}</span>
+              <span className="block text-sm font-semibold">{a.label}</span>
+              <span className="block text-[11px] opacity-80">{a.sub(e)}</span>
+              <span className="mt-1 block text-[11px] font-medium">{stepLabel[st]}</span>
             </button>
           );
         })}

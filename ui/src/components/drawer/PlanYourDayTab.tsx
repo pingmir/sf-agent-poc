@@ -98,7 +98,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
   };
 
   return (
-    <div className={variant === "panel" ? "@container flex flex-1 flex-col gap-3" : "@container space-y-3"}>
+    <div className="@container space-y-3">
       <p className="text-xs text-slate-500">LLM-reasoned deal priorities for {d.user.name}</p>
 
       {planError && (
@@ -126,7 +126,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
       )}
 
       {live && variant === "panel" && (
-        <section aria-labelledby="pipeline-view-heading" className="flex flex-[3] flex-col gap-2">
+        <section aria-labelledby="pipeline-view-heading" className="space-y-2">
           <div className="flex items-center justify-between">
             <h3 id="pipeline-view-heading" className="text-xs font-semibold text-slate-900">Pipeline View</h3>
             <span className="flex gap-3">
@@ -134,7 +134,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
               <button type="button" onClick={() => openView("leads")} className="text-[11px] font-medium text-sr-blue hover:underline">View leads</button>
             </span>
           </div>
-          <div className="grid flex-1 gap-2 @lg:grid-cols-2">
+          <div className="grid items-start gap-2 @lg:grid-cols-2">
             <Donut title="Open amount by stage (click a slice)" slices={slices} total={deals.reduce((n, x) => n + (amountOf(x) ?? 0), 0)} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(sl) => showStage(sl.label, sl.members)} />
             <Funnel title="Deals by stage (click a stage)" rows={funnel} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(stage) => showStage(stage, [stage])} />
           </div>
@@ -224,7 +224,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
       )}
 
       {live && variant === "panel" ? (
-        <section aria-labelledby="risk-heading" className="flex flex-[2] flex-col gap-1.5">
+        <section aria-labelledby="risk-heading" className="space-y-1.5">
           <h3 id="risk-heading" className="text-xs font-semibold text-slate-900">Accounts To Watch Out For</h3>
           <p className="text-[11px] text-slate-500">Open deals past their close date or with nothing logged in 14 days.</p>
           <Treemap
