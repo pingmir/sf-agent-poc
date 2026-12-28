@@ -112,3 +112,10 @@ export function atRiskDeals(records: ContextRecord[], today: string, account?: s
     .filter((d) => (!account || d.accountName === account) && ((d.closeDate && dayNumber(d.closeDate) < t) || !d.lastActivity || dayNumber(d.lastActivity) < t - ACTION_THRESHOLDS.staleDays))
     .sort((a, b) => (amountOf(b) ?? 0) - (amountOf(a) ?? 0) || a.name.localeCompare(b.name));
 }
+
+/** Data-panel heading: "<panel it came from> > <title>", with the title's "·" shown as "-" (e.g. "Pipeline View > Needs Analysis - 7 deals"). */
+export function drillHeading(source: string | undefined, title: string): string {
+  const from = source?.split("›")[0]?.trim();
+  const name = title.replace(/\s·\s/g, " - ");
+  return from ? `${from} > ${name}` : name;
+}
