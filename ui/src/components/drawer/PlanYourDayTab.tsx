@@ -6,8 +6,9 @@ import { ApiError } from "@/lib/api-client";
 import type { EntityKey } from "@/lib/types";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { amountOf, openDeals, stageTotals } from "@/lib/live-data";
-import { accountRisks, amountBars, taskProgress } from "@/lib/plan-charts";
-import { HBars, ProgressBar, money } from "../ui/HBars";
+import { accountRisks, amountBars, atRiskShare, donutSlices, funnelRows, riskBlocks, taskProgress } from "@/lib/plan-charts";
+import { money } from "../ui/HBars";
+import { Donut, DotPlot, Funnel, Gauge, Ring, Treemap } from "../ui/PlanCharts";
 import { SfLink } from "../ui/SfLink";
 
 const compact = (n: number) => (n >= 1000 ? `$${Math.round(n / 1000)}K` : `$${n}`);
@@ -68,9 +69,11 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
   const live = !d.demo;
   const today = new Date().toISOString().slice(0, 10);
   const deals = openDeals(d.records);
-  const stageBars = stageTotals(deals).map((x) => ({ key: x.stage, label: x.stage, value: x.amount, note: String(x.count) }));
+  const stages = stageTotals(deals);
+  const slices = donutSlices(stages.map((x) => ({ label: x.stage, value: x.amount })));
+  const funnel = funnelRows(stages);
+  const share = atRiskShare(d.records, today);
   const priorityBars = amountBars((plan?.priorities ?? []).map((p) => ({ label: p.title, recordId: p.recordId })), d.records);
-  const watchBars = amountBars((plan?.watchlist ?? []).map((w) => ({ label: w.label, recordId: w.recordId })), d.records);
   const risks = accountRisks(d.records, today);
   const tasks = taskProgress(plan?.tasks.length ?? 0, completedTasks);
 
@@ -101,6 +104,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
         </p>
       )}
 
+      {variant === "panel" && (
       <section className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
         <h3 className="text-[11px] font-semibold uppercase tracking-wide text-sr-sage">AI Deal Focus</h3>
         <p className="mt-1 text-xs leading-relaxed text-slate-800">{plan?.focus ?? (planLoading ? "Generating your plan…" : "Plan not available yet.")}</p>
@@ -115,8 +119,9 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             </div>
           ))}
         </dl>
-        {live && <div className="mt-3"><HBars title="Open amount by stage" bars={stageBars} /></div>}
+        {live && <div className="mt-3"><Donut title="Open amount by stage" slices={slices} total={deals.reduce((n, x) => n + (amountOf(x) ?? 0), 0)} /></div>}
       </section>
+      )}
 
       {live && variant === "panel" && (
         <section aria-labelledby="pipeline-view-heading" className="space-y-2">
@@ -136,6 +141,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
               </div>
             ))}
           </div>
+          <Funnel title="Deals by stage" rows={funnel} />
         </section>
       )}
 
@@ -173,7 +179,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
           </div>
         ))}
 
-        {live && <HBars title="Amount per priority deal" bars={priorityBars} />}
+        {live && <DotPlot title="Amount per priority deal" bars={priorityBars} />}
 
         <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 p-2.5">
           <div className="min-w-0">
@@ -205,20 +211,20 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             <span className={completedTasks.includes(i) ? "text-slate-400 line-through" : ""}>{t}</span>
           </label>
         ))}
-        {live && <ProgressBar title="Task progress" done={tasks.done} total={tasks.total} />}
+        {live && <Ring title="Task progress" done={tasks.done} total={tasks.total} />}
       </section>
 
       {live && variant === "panel" ? (
         <section aria-labelledby="risk-heading" className="space-y-1.5">
           <h3 id="risk-heading" className="text-xs font-semibold text-slate-900">Accounts To Watch Out For</h3>
           <p className="text-[11px] text-slate-500">Open deals past their close date or with nothing logged in 14 days.</p>
-          <HBars title="Amount at risk by account" tone="bg-red-500" bars={risks.map((a) => ({ key: a.name, label: a.name, value: a.atRisk, note: `${a.overdue} overdue · ${a.stale} quiet` }))} />
+          <Treemap title="Amount at risk by account" blocks={riskBlocks(risks)} />
           {risks.length === 0 && <p className="text-xs text-slate-500">No accounts at risk in the loaded deals.</p>}
         </section>
       ) : (
       <section className="space-y-1.5">
         <h3 className="text-xs font-semibold text-slate-900">Accounts To Watch (At Risk)</h3>
-        {live && <HBars title="Amount at risk per account" tone="bg-red-500" bars={watchBars} />}
+        {live && <Gauge title="Open amount at risk" share={share.share} atRisk={share.atRisk} open={share.open} />}
         {(plan?.watchlist ?? []).map((w) => (
           <div key={w.label} className="flex items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 text-xs hover:border-sr-sage/60">
             <button type="button" onClick={() => open("", w.label, w.recordId)} className="block min-w-0 flex-1 text-left">

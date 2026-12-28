@@ -52,3 +52,47 @@ export function amountBars(items: { label: string; recordId?: string }[], record
 }
 
 export const taskProgress = (total: number, done: number[]) => ({ total, done: done.filter((i) => i < total).length });
+
+export interface Slice {
+  label: string;
+  value: number;
+  share: number;
+}
+
+/** Biggest `top` items plus one "Other" slice; shares sum to 1. Zero-value items are dropped. */
+export function donutSlices(items: { label: string; value: number }[], top = 5): Slice[] {
+  const sorted = items.filter((i) => i.value > 0).sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+  const total = sorted.reduce((n, i) => n + i.value, 0);
+  if (total === 0) return [];
+  const head = sorted.slice(0, top);
+  const rest = sorted.slice(top).reduce((n, i) => n + i.value, 0);
+  const all = rest > 0 ? [...head, { label: "Other", value: rest }] : head;
+  return all.map((i) => ({ ...i, share: i.value / total }));
+}
+
+/** Funnel rows: width is each stage's deal count relative to the biggest stage (min 8% so thin stages stay visible). */
+export function funnelRows(stages: { stage: string; count: number }[]): { stage: string; count: number; width: number }[] {
+  const max = Math.max(1, ...stages.map((s) => s.count));
+  return stages.filter((s) => s.count > 0).map((s) => ({ ...s, width: Math.max(8, Math.round((s.count / max) * 100)) }));
+}
+
+export interface Block {
+  name: string;
+  atRisk: number;
+  share: number;
+  tone: "overdue" | "quiet";
+}
+
+/** Treemap blocks sized by amount at risk; red when overdue deals outnumber quiet ones, otherwise amber. */
+export function riskBlocks(risks: AccountRisk[]): Block[] {
+  const total = risks.reduce((n, a) => n + a.atRisk, 0);
+  if (total === 0) return [];
+  return risks.map((a) => ({ name: a.name, atRisk: a.atRisk, share: a.atRisk / total, tone: a.overdue > a.stale ? "overdue" : "quiet" }));
+}
+
+/** Share of all open amount that sits in overdue or inactive deals, across every account (not just the top few). */
+export function atRiskShare(records: ContextRecord[], today: string): { atRisk: number; open: number; share: number } {
+  const open = openDeals(records).reduce((n, d) => n + (amountOf(d) ?? 0), 0);
+  const atRisk = accountRisks(records, today, Infinity).reduce((n, a) => n + a.atRisk, 0);
+  return { atRisk, open, share: open > 0 ? atRisk / open : 0 };
+}

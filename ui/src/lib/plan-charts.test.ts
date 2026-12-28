@@ -29,3 +29,32 @@ describe("plan charts", () => {
     expect(taskProgress(3, [0, 2, 7])).toEqual({ total: 3, done: 2 });
   });
 });
+
+import { atRiskShare, donutSlices, funnelRows, riskBlocks } from "./plan-charts";
+
+describe("plan chart shapes", () => {
+  it("donut keeps the top N, groups the rest as Other, shares sum to 1", () => {
+    const s = donutSlices([{ label: "a", value: 50 }, { label: "b", value: 30 }, { label: "c", value: 10 }, { label: "d", value: 10 }, { label: "zero", value: 0 }], 2);
+    expect(s.map((x) => [x.label, x.share])).toEqual([["a", 0.5], ["b", 0.3], ["Other", 0.2]]);
+    expect(donutSlices([])).toEqual([]);
+  });
+  it("funnel scales widths to the biggest stage with a floor", () => {
+    expect(funnelRows([{ stage: "x", count: 10 }, { stage: "y", count: 1 }, { stage: "z", count: 0 }]).map((r) => [r.stage, r.width])).toEqual([["x", 100], ["y", 10]]);
+    expect(funnelRows([{ stage: "x", count: 100 }, { stage: "y", count: 1 }])[1].width).toBe(8);
+  });
+  it("treemap blocks share the at-risk total and pick a tone", () => {
+    const b = riskBlocks([
+      { name: "A", deals: 1, amount: 0, atRisk: 300, overdue: 2, stale: 0 },
+      { name: "B", deals: 1, amount: 0, atRisk: 100, overdue: 0, stale: 1 },
+    ]);
+    expect(b.map((x) => [x.name, x.share, x.tone])).toEqual([["A", 0.75, "overdue"], ["B", 0.25, "quiet"]]);
+    expect(riskBlocks([])).toEqual([]);
+  });
+  it("at-risk share covers every account", () => {
+    const r = atRiskShare([
+      { id: "1", type: "Opportunity", name: "1", detail: "100 • Prospecting", status: "Prospecting", closeDate: "2025-01-01", lastActivity: "2026-01-09", accountName: "A" },
+      { id: "2", type: "Opportunity", name: "2", detail: "300 • Prospecting", status: "Prospecting", closeDate: "2026-06-01", lastActivity: "2026-01-09", accountName: "B" },
+    ], "2026-01-10");
+    expect(r).toEqual({ atRisk: 100, open: 400, share: 0.25 });
+  });
+});
