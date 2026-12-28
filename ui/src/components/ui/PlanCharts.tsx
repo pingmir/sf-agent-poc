@@ -87,26 +87,25 @@ export function Funnel({ title, rows, selected, onSelect }: { title: string; row
   );
 }
 
-/** Dot plot: one dot per item on a shared amount axis, biggest at the top. */
-export function DotPlot({ title, bars, selected, onSelect }: { title: string; bars: AmountBar[]; selected?: string; onSelect?: (key: string) => void }) {
+/** Simple column chart: one column per item, value on top, name underneath. */
+export function Columns({ title, bars, selected, onSelect }: { title: string; bars: AmountBar[]; selected?: string; onSelect?: (key: string) => void }) {
   if (bars.length === 0) return null;
-  const sorted = [...bars].sort((a, b) => b.value - a.value);
-  const max = Math.max(1, ...sorted.map((b) => b.value));
+  const max = Math.max(1, ...bars.map((b) => b.value));
   return (
     <Card title={title}>
-      <ul className="space-y-1.5">
-        {sorted.map((b) => (
-          <li key={b.key}>
-            <button type="button" aria-pressed={selected === b.key} onClick={() => onSelect?.(b.key)} className={`block w-full rounded text-left hover:bg-slate-50 ${selected === b.key ? "bg-slate-100" : ""}`}>
-            <div className="flex justify-between gap-2 text-[11px] text-slate-600">
-              <span className="truncate">{b.label}</span>
-              <span className="shrink-0 font-medium text-slate-800">{money(b.value)}</span>
-            </div>
-            <div className="relative h-3">
-              <div className="absolute left-0 right-0 top-1/2 h-px bg-slate-200" />
-              <div className="absolute top-1/2 h-px bg-sr-sage" style={{ width: `${(b.value / max) * 100}%` }} />
-              <span className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sr-sage ring-2 ring-white" style={{ left: `${(b.value / max) * 100}%` }} />
-            </div>
+      <ul className="flex h-40 items-end gap-2">
+        {bars.map((b) => (
+          <li key={b.key} className="flex h-full min-w-0 flex-1">
+            <button
+              type="button"
+              aria-pressed={selected === b.key}
+              title={`${b.label}: ${money(b.value)}`}
+              onClick={() => onSelect?.(b.key)}
+              className={`flex h-full w-full flex-col justify-end rounded text-center hover:bg-slate-50 ${selected === b.key ? "bg-slate-100" : ""}`}
+            >
+              <span className="text-[11px] font-semibold text-slate-800">{money(b.value)}</span>
+              <span className="mx-auto w-3/4 rounded-t bg-sr-sage" style={{ height: `${Math.max(4, (b.value / max) * 100)}%`, maxHeight: "75%" }} />
+              <span className="mt-1 truncate px-0.5 text-[10px] text-slate-500">{b.label.replace(/^SR Deal /, "")}</span>
             </button>
           </li>
         ))}

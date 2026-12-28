@@ -159,4 +159,21 @@ describe("live mode starts empty and stays real", () => {
     expect(text).toContain("why: closing soon");
     expect(text).toContain("confidence 90%, priority High, est. impact $75K");
   });
+
+  it("Home resets everything to the fresh-load state", async () => {
+    const store = await liveStore();
+    const { useActivityLog } = await import("@/lib/activity");
+    store.getState().analyzeRecord({ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "1" });
+    store.getState().openDrill("stage:A", "A", [], "test");
+    store.getState().toggleDrillDock();
+    store.getState().togglePanel("plan");
+    store.getState().openView("briefing");
+    store.getState().toggleTask(1);
+    expect(useActivityLog.getState().lines.length).toBeGreaterThan(0);
+    store.getState().selectRailTab("home");
+    const s = store.getState();
+    expect([s.prompt, s.chips, s.pinnedRecordIds, s.drill, s.drillDocked, s.leftView, s.completedTasks, s.activePanel, s.liveNbs]).toEqual(["", [], [], null, false, "home", [], null, null]);
+    expect(s.leftPanels).toEqual({ plan: false, prompt: true, nbs: true, order: true });
+    expect(useActivityLog.getState().lines).toEqual([]);
+  });
 });
