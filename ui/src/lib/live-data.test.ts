@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeMonthTotals, gridDeals, paginate, stageTotals, orderActions, actionPrompt, activeRecord, salesActions, amountOf, analyzePrompt, filterRecords, typeCounts, liveOrderSteps, openDeals, openLeads, orgLabel } from "./live-data";
+import { removeNameFromPrompt, closeMonthTotals, gridDeals, paginate, stageTotals, orderActions, actionPrompt, activeRecord, salesActions, amountOf, analyzePrompt, filterRecords, typeCounts, liveOrderSteps, openDeals, openLeads, orgLabel } from "./live-data";
 import type { ContextRecord } from "./schemas";
 
 const rec = (id: string, type: string, status?: string): ContextRecord => ({ id, type, name: id, detail: "", status });
@@ -137,6 +137,19 @@ describe("live-data", () => {
       expect(paginate(items, 2, 2)).toEqual({ rows: [3, 4], page: 2, pages: 3, total: 5 });
       expect(paginate(items, 99, 2).rows).toEqual([5]);
       expect(paginate([], 1, 10)).toEqual({ rows: [], page: 1, pages: 1, total: 0 });
+    });
+  });
+
+  describe("removeNameFromPrompt", () => {
+    const p = "No recent activity: 3 records. Focus on: SR Deal 138, SR Deal 057, SR Deal 140. Recommend the next step.";
+    it("removes a name from a list, first, middle or last", () => {
+      expect(removeNameFromPrompt(p, "SR Deal 057")).toBe("No recent activity: 3 records. Focus on: SR Deal 138, SR Deal 140. Recommend the next step.");
+      expect(removeNameFromPrompt(p, "SR Deal 138")).toContain("Focus on: SR Deal 057, SR Deal 140.");
+      expect(removeNameFromPrompt(p, "SR Deal 140")).toContain("Focus on: SR Deal 138, SR Deal 057. Recommend");
+    });
+    it("removes a quoted name with its detail, and leaves other text alone", () => {
+      expect(removeNameFromPrompt('Analyze Lead "Tom" (IT) using my data.', "Tom")).toBe("Analyze Lead using my data.");
+      expect(removeNameFromPrompt("Nothing here", "Tom")).toBe("Nothing here");
     });
   });
 });

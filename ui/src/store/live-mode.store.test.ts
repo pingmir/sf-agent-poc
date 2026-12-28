@@ -73,4 +73,25 @@ describe("live mode starts empty and stays real", () => {
     expect(store.getState().pinnedRecordIds).toEqual(["006gK00001ACME01AA"]);
     expect(store.getState().chips).toEqual(["Opportunity: Acme"]);
   });
+
+  it("removing one of several pins edits the prompt; removing the last empties it and the answer", async () => {
+    const store = await liveStore();
+    store.getState().runLiveAction({
+      title: "T", prompt: "Focus on: Acme, Tom Vance. Recommend.", pinCount: 2,
+      records: [{ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "" }, { id: "00QgK00001TOM001AA", type: "Lead", name: "Tom Vance", detail: "" }],
+    });
+    store.setState({ liveNbs: { nbsHeadline: "h" } as never });
+    store.getState().removeChip("Lead: Tom Vance");
+    expect(store.getState().prompt).toBe("Focus on: Acme. Recommend.");
+    store.getState().removeChip("Opportunity: Acme");
+    expect(store.getState().prompt).toBe("");
+    expect(store.getState().liveNbs).toBeNull();
+  });
+  it("clearPins empties pins, chips, prompt and answer", async () => {
+    const store = await liveStore();
+    store.getState().analyzeRecord({ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "1" });
+    store.getState().clearPins();
+    const s = store.getState();
+    expect([s.chips, s.pinnedRecordIds, s.prompt, s.liveNbs]).toEqual([[], [], "", null]);
+  });
 });

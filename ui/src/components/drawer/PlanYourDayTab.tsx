@@ -14,7 +14,7 @@ const entityFor = (title: string, label?: string): EntityKey | undefined =>
   PLAN_PRIORITIES.find((p) => p.title === title)?.entityKey ?? PLAN_WATCHLIST.find((w) => w.label === label)?.entityKey;
 
 export function PlanYourDayTab() {
-  const { completedTasks, toggleTask, openView, selectEntity, loadDealIntoPrompt, analyzeRecord } = useWorkspaceStore();
+  const { completedTasks, toggleTask, openView, selectEntity, loadDealIntoPrompt, analyzeRecord, runLiveAction } = useWorkspaceStore();
   const q = useInit();
   const planQ = usePlan(Boolean(q.data?.planPending));
 
@@ -61,6 +61,11 @@ export function PlanYourDayTab() {
   const open = (title: string, label?: string, recordId?: string) => {
     const rec = !d.demo && recordId ? d.records.find((r) => r.id === recordId) : undefined;
     if (rec) return analyzeRecord(rec);
+    if (!d.demo) {
+      // Live item with no Salesforce record: start fresh with a prompt about it, no leftover pins.
+      const subject = label ?? title;
+      return runLiveAction({ title: subject, records: [], prompt: `Analyze ${subject} using my live Salesforce data and recommend the fastest path to close.` });
+    }
     const key = entityFor(title, label);
     if (key) selectEntity(key);
     else

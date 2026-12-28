@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { isDemoMode } from "@/lib/config";
-import { analyzePrompt } from "@/lib/live-data";
+import { analyzePrompt, removeNameFromPrompt } from "@/lib/live-data";
 import { createRecord } from "@/lib/create-record";
 import { validateAttachment, type FileLike } from "@/lib/file-validator";
 import { CRM_LOOKUP_DATA, ORDER_ENTITIES, ORDER_PLAYBOOKS, PLAYBOOKS, SF_OBJECT_STORE } from "@/lib/mock-data";
@@ -79,6 +79,8 @@ interface WorkspaceState {
   setPrompt: (v: string) => void;
   setIncludeSfData: (v: boolean) => void;
   removeChip: (chip: string) => void;
+  /** Removes every pin and chip, empties the prompt and drops the answer built from them. */
+  clearPins: () => void;
   openAttachModal: () => void;
   closeAttachModal: () => void;
   pinLookup: (item: CrmLookupItem) => void;
@@ -162,8 +164,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set((s) => {
       const id = s.pinnedChips[chip];
       const rest = Object.fromEntries(Object.entries(s.pinnedChips).filter(([c]) => c !== chip));
-      return { chips: s.chips.filter((c) => c !== chip), pinnedChips: rest, pinnedRecordIds: id ? s.pinnedRecordIds.filter((x) => x !== id) : s.pinnedRecordIds };
+      const base = { chips: s.chips.filter((c) => c !== chip), pinnedChips: rest, pinnedRecordIds: id ? s.pinnedRecordIds.filter((x) => x !== id) : s.pinnedRecordIds };
+      if (!id) return base; // not a record pin
+      // A record pin: take its name out of the prompt; with no pins left, the prompt and its answer go too.
+      if (Object.keys(rest).length === 0) return { ...base, prompt: "", liveNbs: null, touched: panelsTouchedBy("pin-record") };
+      return { ...base, prompt: removeNameFromPrompt(s.prompt, chip.replace(/^[^:]+: /, "")), liveNbs: null, touched: panelsTouchedBy("pin-record") };
     }),
+  clearPins: () =>
+    set({ chips: [], pinnedChips: {}, pinnedRecordIds: [], prompt: "", liveNbs: null, touched: panelsTouchedBy("pin-record"), toast: "Cleared all pins and the prompt." }),
   openAttachModal: () => set({ attachModalOpen: true }),
   closeAttachModal: () => set({ attachModalOpen: false }),
 

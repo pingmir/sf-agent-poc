@@ -22,7 +22,7 @@ const PAGE = 25;
 
 function LiveRelatedRecords() {
   const q = useInit();
-  const pinRecord = useWorkspaceStore((s) => s.pinRecord);
+  const analyzeRecord = useWorkspaceStore((s) => s.analyzeRecord);
   const pinned = useWorkspaceStore((s) => s.pinnedRecordIds);
   const created = useWorkspaceStore((s) => s.createdRecords);
   const [type, setType] = useState("All");
@@ -129,8 +129,8 @@ function LiveRelatedRecords() {
                     <tr
                       key={r.id}
                       tabIndex={0}
-                      onClick={() => pinRecord(r)}
-                      onKeyDown={(e) => e.key === "Enter" && pinRecord(r)}
+                      onClick={() => analyzeRecord(r)}
+                      onKeyDown={(e) => e.key === "Enter" && analyzeRecord(r)}
                       className={`cursor-pointer hover:bg-slate-50 ${isPinned ? "bg-emerald-50/60" : ""}`}
                     >
                       <td className="px-2.5 py-1.5">
