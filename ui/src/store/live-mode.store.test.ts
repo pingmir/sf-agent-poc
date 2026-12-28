@@ -104,4 +104,13 @@ describe("live mode starts empty and stays real", () => {
     store.getState().closeDrill();
     expect(store.getState().drill).toBeNull();
   });
+
+  it("the data panel can be docked and undocked, and starts undocked", async () => {
+    const store = await liveStore();
+    expect(store.getState().drillDocked).toBe(false);
+    store.getState().toggleDrillDock();
+    expect(store.getState().drillDocked).toBe(true);
+    store.getState().toggleDrillDock();
+    expect(store.getState().drillDocked).toBe(false);
+  });
 });
