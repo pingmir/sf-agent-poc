@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeRecord, amountOf, analyzePrompt, filterRecords, typeCounts, liveOrderSteps, openDeals, openLeads, orgLabel } from "./live-data";
+import { actionPrompt, activeRecord, salesActions, amountOf, analyzePrompt, filterRecords, typeCounts, liveOrderSteps, openDeals, openLeads, orgLabel } from "./live-data";
 import type { ContextRecord } from "./schemas";
 
 const rec = (id: string, type: string, status?: string): ContextRecord => ({ id, type, name: id, detail: "", status });
@@ -54,6 +54,38 @@ describe("live-data", () => {
       expect(filterRecords(rows, { type: "All", query: "negotiation", sort: "name" }).map((r) => r.name)).toEqual(["SR Deal A"]);
       expect(filterRecords(rows, { type: "Lead", query: "deal", sort: "name" })).toEqual([]);
       expect(rows).toEqual(copy);
+    });
+  });
+
+  describe("sales actions", () => {
+    const d = (name: string, amount: number, stage: string, closeDate: string, lastActivity?: string): ContextRecord => ({
+      id: name, type: "Opportunity", name, detail: `${amount} • ${stage}`, status: stage, closeDate, lastActivity,
+    });
+    const recs: ContextRecord[] = [
+      d("soon", 50000, "Proposal/Price Quote", "2026-01-10", "2026-01-01"),
+      d("late", 20000, "Negotiation/Review", "2025-12-01", "2025-12-30"),
+      d("big", 150000, "Prospecting", "2026-06-01"),
+      d("quiet", 9000, "Qualification", "2026-01-20", "2025-11-01"),
+      d("won", 99999, "Closed Won", "2026-01-05"),
+      { id: "l1", type: "Lead", name: "Hot Lead", detail: "", status: "Working - Contacted", rating: "Hot" },
+      { id: "l2", type: "Lead", name: "New Lead", detail: "", status: "Open - Not Contacted", rating: "Cold" },
+      { id: "l3", type: "Lead", name: "Meh Lead", detail: "", status: "Working - Contacted", rating: "Cold" },
+    ];
+    const by = (k: string) => salesActions(recs, "2026-01-02").find((a) => a.key === k)!.records.map((r) => r.name);
+    it("groups open deals by close date, size, stage and activity", () => {
+      expect(by("closing-soon")).toEqual(["soon", "quiet"]);
+      expect(by("overdue")).toEqual(["late"]);
+      expect(by("big-early")).toEqual(["big"]);
+      expect(by("no-activity")).toEqual(["big", "quiet"]);
+      expect(by("leads-to-work")).toEqual(["Hot Lead", "New Lead"]);
+    });
+    it("never includes closed deals", () => {
+      for (const a of salesActions(recs, "2026-01-02")) expect(a.records.map((r) => r.name)).not.toContain("won");
+    });
+    it("builds a prompt naming the top records", () => {
+      const a = salesActions(recs, "2026-01-02")[0];
+      expect(actionPrompt(a)).toContain("2 records");
+      expect(actionPrompt(a)).toContain("soon, quiet");
     });
   });
 });

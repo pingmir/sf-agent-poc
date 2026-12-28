@@ -81,6 +81,12 @@ export interface ContextRecord {
   modstamp?: string;
   /** StageName (Opportunity) or Status (Lead, Quote, Order). */
   status?: string;
+  /** Opportunity CloseDate, ISO date. */
+  closeDate?: string;
+  /** Opportunity LastActivityDate, ISO date (absent when nothing is logged). */
+  lastActivity?: string;
+  /** Lead Rating. */
+  rating?: string;
 }
 
 /** NDJSON frames streamed by POST /api/v1/agent/reason. */
