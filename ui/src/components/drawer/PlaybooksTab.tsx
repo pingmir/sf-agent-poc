@@ -3,8 +3,14 @@
 import { isDemoMode } from "@/lib/config";
 import { ORDER_PLAYBOOKS, PLAYBOOKS } from "@/lib/mock-data";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
+import { LiveSalesActions } from "./LiveSalesActions";
 
 export function PlaybooksTab({ kind }: { kind: "sales" | "order" }) {
+  if (!isDemoMode && kind === "sales") return <LiveSalesActions />;
+  return <DemoPlaybooks kind={kind} />;
+}
+
+function DemoPlaybooks({ kind }: { kind: "sales" | "order" }) {
   const { activePlaybookId, activeOrderPlaybookId, runPlaybook } = useWorkspaceStore();
   const list = kind === "sales" ? PLAYBOOKS : ORDER_PLAYBOOKS;
   const activeId = kind === "sales" ? activePlaybookId : activeOrderPlaybookId;

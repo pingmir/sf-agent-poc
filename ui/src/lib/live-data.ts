@@ -93,3 +93,64 @@ export function filterRecords(records: ContextRecord[], f: RecordFilter): Contex
     f.sort === "amount" ? (amountOf(b) ?? -1) - (amountOf(a) ?? -1) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name),
   );
 }
+
+// ---- Sales Actions: rules over the loaded records. Plain code; the model is only asked to explain. ----
+export const ACTION_THRESHOLDS = { closingDays: 30, bigDeal: 100_000, staleDays: 14 } as const;
+const EARLY_STAGES = ["Prospecting", "Qualification", "Needs Analysis"];
+
+export interface LiveAction {
+  key: string;
+  title: string;
+  desc: string;
+  /** Every matching record, most valuable first. */
+  records: ContextRecord[];
+}
+
+const dayNumber = (iso: string): number => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / 86_400_000;
+const byAmount = (a: ContextRecord, b: ContextRecord) => (amountOf(b) ?? -1) - (amountOf(a) ?? -1) || a.name.localeCompare(b.name);
+
+/** `today` is an ISO date (YYYY-MM-DD). */
+export function salesActions(records: ContextRecord[], today: string): LiveAction[] {
+  const t = dayNumber(today);
+  const deals = openDeals(records);
+  const { closingDays, bigDeal, staleDays } = ACTION_THRESHOLDS;
+  const sorted = (xs: ContextRecord[]) => [...xs].sort(byAmount);
+  return [
+    {
+      key: "closing-soon",
+      title: "Closing in the next 30 days",
+      desc: "Open deals with a close date coming up. Confirm what is left to sign.",
+      records: sorted(deals.filter((r) => r.closeDate && dayNumber(r.closeDate) >= t && dayNumber(r.closeDate) <= t + closingDays)),
+    },
+    {
+      key: "overdue",
+      title: "Overdue close dates",
+      desc: "Open deals whose close date has passed. Re-date them or close them out.",
+      records: sorted(deals.filter((r) => r.closeDate && dayNumber(r.closeDate) < t)),
+    },
+    {
+      key: "big-early",
+      title: "Large deals still early",
+      desc: `Open deals of $${bigDeal / 1000}K or more in ${EARLY_STAGES.join(", ")}. Check they get attention.`,
+      records: sorted(deals.filter((r) => (amountOf(r) ?? 0) >= bigDeal && EARLY_STAGES.includes(r.status ?? ""))),
+    },
+    {
+      key: "no-activity",
+      title: "No recent activity",
+      desc: `Open deals with nothing logged in ${staleDays} days. Reach out before they go cold.`,
+      records: sorted(deals.filter((r) => !r.lastActivity || dayNumber(r.lastActivity) < t - staleDays)),
+    },
+    {
+      key: "leads-to-work",
+      title: "Leads to work",
+      desc: "Open leads rated Hot or not yet contacted.",
+      records: openLeads(records).filter((r) => r.rating === "Hot" || /not contacted/i.test(r.status ?? "")).sort((a, b) => a.name.localeCompare(b.name)),
+    },
+  ];
+}
+
+/** Prompt for a live action; names the top records so the answer stays about real data. */
+export function actionPrompt(a: LiveAction, top = 5): string {
+  const names = a.records.slice(0, top).map((r) => r.name).join(", ");
+  return `${a.title}: ${a.records.length} record${a.records.length === 1 ? "" : "s"} in my live Salesforce data. ${a.desc} Focus on: ${names}. Recommend the next best step for each.`;
+}

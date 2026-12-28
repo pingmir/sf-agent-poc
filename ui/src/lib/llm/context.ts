@@ -83,7 +83,13 @@ const TYPES: [keyof InitContext, string][] = [
 /** Records shown in Related Records and used to ground Lightning links. Built in code from Salesforce rows. */
 export function initRecords(ctx: InitContext): ContextRecord[] {
   const withStamp = (rec: ContextRecord, r: Row): ContextRecord =>
-    typeof r.SystemModstamp === "string" ? { ...rec, modstamp: r.SystemModstamp } : rec;
+    ({
+      ...rec,
+      ...(typeof r.SystemModstamp === "string" ? { modstamp: r.SystemModstamp } : {}),
+      ...(typeof r.CloseDate === "string" ? { closeDate: r.CloseDate } : {}),
+      ...(typeof r.LastActivityDate === "string" ? { lastActivity: r.LastActivityDate } : {}),
+      ...(typeof r.Rating === "string" ? { rating: r.Rating } : {}),
+    });
   const accounts = new Map<string, ContextRecord>();
   for (const o of ctx.opportunities) {
     if (typeof o.AccountId === "string" && typeof o.AccountName === "string" && !accounts.has(o.AccountId)) {

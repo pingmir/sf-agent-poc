@@ -88,6 +88,8 @@ interface WorkspaceState {
   pinRecord: (r: { id: string; type: string; name: string }) => void;
   /** Live mode: pin a real record and load a prompt about it (Leads and Briefing pages). */
   analyzeRecord: (r: { id: string; type: string; name: string; detail: string }) => void;
+  /** Live mode: pin the top records of a rule-based action and load its prompt. */
+  runLiveAction: (a: { title: string; records: { id: string; type: string; name: string; detail: string }[]; prompt: string }) => void;
   selectEntity: (key: EntityKey, announce?: boolean) => void;
   loadDealIntoPrompt: (key: EntityKey, prompt?: string) => void;
   setOrderViewMode: (m: OrderViewMode) => void;
@@ -301,6 +303,19 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   analyzeRecord: (r) => {
     get().pinRecord(r);
     set({ prompt: analyzePrompt(r), leftView: "home", liveNbs: null, touched: panelsTouchedBy("select-deal") });
+  },
+
+  runLiveAction: (a) => {
+    for (const r of a.records.slice(0, 5)) get().pinRecord(r);
+    set({
+      prompt: a.prompt,
+      playbookLabel: a.title,
+      activePlaybookId: null,
+      leftView: "home",
+      liveNbs: null,
+      touched: panelsTouchedBy("run-playbook"),
+      toast: `Loaded "${a.title}" with ${Math.min(5, a.records.length)} pinned records. Click Run AI Agent.`,
+    });
   },
 
   selectEntity: (key, announce = true) => {
