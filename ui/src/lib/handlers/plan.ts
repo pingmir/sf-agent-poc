@@ -28,7 +28,7 @@ export async function handlePlan(req: Request, deps: Deps): Promise<Response> {
     const { ctx, records, failures } = await loadWorkspace({ ...creds, userId: creds.userId }, deps.cache(), deps.fetchImpl, { fresh: false });
     if (failures.length > 0) return Response.json({ plan: null, planError: failureMessage(failures) } satisfies PlanResponse);
     try {
-      const plan = groundPlanIds(await generatePlan(model, ctx), records);
+      const plan = groundPlanIds(await generatePlan(model, ctx, undefined, deps.fallbackModel?.() ?? null), records);
       return Response.json({ plan } satisfies PlanResponse);
     } catch (e) {
       const d = diagnoseLlmError(e);

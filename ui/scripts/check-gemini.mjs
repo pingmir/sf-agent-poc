@@ -49,3 +49,36 @@ else {
   const retry = (e?.details ?? []).find((d) => d?.retryDelay)?.retryDelay;
   if (retry) console.log(`  Google asks to retry after ${retry}`);
 }
+
+// Benchmark: GEMINI_MODELS="a,b,c" pnpm check:gemini  (each model, with and without reduced "thinking").
+const models = (process.env.GEMINI_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean);
+if (models.length > 0) {
+  const prompt =
+    'Return JSON only: {"focus": "<one sentence>", "tasks": ["<three short sales tasks>"]} for a rep with 3 open deals worth $120K.';
+  const variants = [
+    ["default", {}],
+    ["thinkingLevel=minimal", { thinkingConfig: { thinkingLevel: "minimal" } }],
+    ["thinkingBudget=0", { thinkingConfig: { thinkingBudget: 0 } }],
+  ];
+  console.log(`\nBenchmark (realistic JSON reply, 512 output tokens). ms = time to full answer:`);
+  for (const m of models) {
+    for (const [label, extra] of variants) {
+      const r = await call(`/models/${encodeURIComponent(m)}:generateContent`, {
+        method: "POST",
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 512, responseMimeType: "application/json", ...extra },
+        }),
+      });
+      const tag = `${m} [${label}]`.padEnd(52);
+      if (r.error) console.log(`  ${tag} ${r.error} after ${r.ms} ms`);
+      else if (r.res.ok) {
+        const text = r.json?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+        const think = r.json?.usageMetadata?.thoughtsTokenCount;
+        console.log(`  ${tag} OK ${String(r.ms).padStart(6)} ms  chars=${text.length}${think !== undefined ? `  thinkingTokens=${think}` : ""}`);
+      } else {
+        console.log(`  ${tag} HTTP ${r.res.status} ${r.json?.error?.status ?? ""}: ${String(r.json?.error?.message ?? "").slice(0, 90)}`);
+      }
+    }
+  }
+}
