@@ -9,7 +9,7 @@ import { CRM_LOOKUP_DATA, ORDER_ENTITIES, ORDER_PLAYBOOKS, PLAYBOOKS, SF_OBJECT_
 import { panelsTouchedBy, type Panel } from "@/lib/focus";
 import { applyOrderAction } from "@/lib/order-flow";
 import { isSfId } from "@/lib/salesforce/guards";
-import type { NextBestStep, ReasonFrame } from "@/lib/schemas";
+import type { ContextRecord, NextBestStep, ReasonFrame } from "@/lib/schemas";
 import type {
   AttachedFile,
   CreatedRecord,
@@ -50,6 +50,8 @@ interface WorkspaceState {
   pinnedRecordIds: string[];
   /** chip text -> record Id, so removing a chip also unpins its record. */
   pinnedChips: Record<string, string>;
+  /** The reusable data panel at the bottom: whichever chart point was clicked last. */
+  drill: { key: string; title: string; records: ContextRecord[] } | null;
   reasoning: boolean;
   /** True once the current AI run has streamed its first field (until then the card shows a skeleton). */
   nbsFresh: boolean;
@@ -81,6 +83,8 @@ interface WorkspaceState {
   removeChip: (chip: string) => void;
   /** Removes every pin and chip, empties the prompt and drops the answer built from them. */
   clearPins: () => void;
+  openDrill: (key: string, title: string, records: ContextRecord[]) => void;
+  closeDrill: () => void;
   openAttachModal: () => void;
   closeAttachModal: () => void;
   pinLookup: (item: CrmLookupItem) => void;
@@ -124,6 +128,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   nbsSource: null,
   pinnedRecordIds: [],
   pinnedChips: {},
+  drill: null,
   reasoning: false,
   nbsFresh: true,
   liveNbs: null,
@@ -170,6 +175,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       if (Object.keys(rest).length === 0) return { ...base, prompt: "", liveNbs: null, touched: panelsTouchedBy("pin-record") };
       return { ...base, prompt: removeNameFromPrompt(s.prompt, chip.replace(/^[^:]+: /, "")), liveNbs: null, touched: panelsTouchedBy("pin-record") };
     }),
+  openDrill: (key, title, records) => set({ drill: { key, title, records } }),
+  closeDrill: () => set({ drill: null }),
   clearPins: () =>
     set({ chips: [], pinnedChips: {}, pinnedRecordIds: [], prompt: "", liveNbs: null, touched: panelsTouchedBy("pin-record"), toast: "Cleared all pins and the prompt." }),
   openAttachModal: () => set({ attachModalOpen: true }),
