@@ -40,7 +40,10 @@ export function DrillPanel() {
   return (
     <section aria-label="Chart data" data-drill-panel onPointerDownCapture={() => setActive("drill")} className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border-2 bg-white ${active ? "border-sr-coral" : "border-sr-sage"}`}>
       <div className="z-10 flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2">
-        <h2 className="text-xs font-semibold text-slate-900">{drill.title}</h2>
+        <div className="min-w-0">
+          <h2 className="truncate text-sm font-semibold text-slate-900">{drill.title}</h2>
+          <p className="truncate text-[11px] text-slate-500">Opened from: {drill.source}</p>
+        </div>
         <div className="flex items-center gap-1">
           <button
             type="button"

@@ -87,9 +87,9 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
   const funnel = funnelRows(stages);
   const share = atRiskShare(d.records, today);
   const plural = (n: number) => `${n} deal${n === 1 ? "" : "s"}`;
-  const showStage = (label: string, stages: string[]) => {
+  const showStage = (label: string, stages: string[], source: string) => {
     const rows = dealsInStages(d.records, stages);
-    openDrill(`stage:${label}`, `${label} · ${plural(rows.length)}`, rows);
+    openDrill(`stage:${label}`, `${label} · ${plural(rows.length)}`, rows, source);
   };
   const priorityBars = amountBars((plan?.priorities ?? []).map((p) => ({ label: p.title, recordId: p.recordId })), d.records);
   const risks = accountRisks(d.records, today);
@@ -149,8 +149,8 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             </span>
           </div>
           <div className="grid items-start gap-2 @lg:grid-cols-2">
-            <Donut title="Open amount by stage (click a slice)" slices={slices} total={deals.reduce((n, x) => n + (amountOf(x) ?? 0), 0)} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(sl) => showStage(sl.label, sl.members)} />
-            <Funnel title="Deals by stage (click a stage)" rows={funnel} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(stage) => showStage(stage, [stage])} />
+            <Donut title="Open amount by stage (click a slice)" slices={slices} total={deals.reduce((n, x) => n + (amountOf(x) ?? 0), 0)} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(sl) => showStage(sl.label, sl.members, "Pipeline View › Open amount by stage (donut)")} />
+            <Funnel title="Deals by stage (click a stage)" rows={funnel} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(stage) => showStage(stage, [stage], "Pipeline View › Deals by stage (funnel)")} />
           </div>
         </section>
       )}
@@ -199,7 +199,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             selected={drillKey?.startsWith("deal:") ? drillKey.slice(5) : undefined}
             onSelect={(id) => {
               const rec = d.records.find((r) => r.id === id);
-              if (rec) openDrill(`deal:${id}`, rec.name, [rec]);
+              if (rec) openDrill(`deal:${id}`, rec.name, [rec], "Plan Your Day › Amount per priority deal (dot plot)");
             }}
           />
         )}
@@ -250,7 +250,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             selected={drillKey?.startsWith("acct:") ? drillKey.slice(5) : undefined}
             onSelect={(name) => {
               const rows = atRiskDeals(d.records, today, name);
-              openDrill(`acct:${name}`, `${name} · ${plural(rows.length)} at risk`, rows);
+              openDrill(`acct:${name}`, `${name} · ${plural(rows.length)} at risk`, rows, "Accounts To Watch Out For › Amount at risk by account (treemap)");
             }}
           />
           {risks.length === 0 && <p className="text-xs text-slate-500">No accounts at risk in the loaded deals.</p>}
@@ -265,7 +265,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             aria-pressed={drillKey === "risk:all"}
             onClick={() => {
               const rows = atRiskDeals(d.records, today);
-              openDrill("risk:all", `All at-risk deals · ${plural(rows.length)}`, rows);
+              openDrill("risk:all", `All at-risk deals · ${plural(rows.length)}`, rows, "Plan Your Day › Accounts To Watch › Open amount at risk");
             }}
             className={`block w-full rounded-lg border p-3 text-left hover:bg-red-50/60 ${drillKey === "risk:all" ? "border-red-400 bg-red-50" : "border-slate-200 bg-white"}`}
           >

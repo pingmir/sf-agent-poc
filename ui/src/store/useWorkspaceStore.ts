@@ -52,7 +52,7 @@ interface WorkspaceState {
   /** chip text -> record Id, so removing a chip also unpins its record. */
   pinnedChips: Record<string, string>;
   /** The reusable data panel at the bottom: whichever chart point was clicked last. */
-  drill: { key: string; title: string; records: ContextRecord[] } | null;
+  drill: { key: string; title: string; records: ContextRecord[]; source: string } | null;
   /** Docked: the data panel stays open when the user clicks elsewhere. */
   drillDocked: boolean;
   /** Left column panels: true = expanded. Plan Your Day starts collapsed. */
@@ -92,7 +92,8 @@ interface WorkspaceState {
   removeChip: (chip: string) => void;
   /** Removes every pin and chip, empties the prompt and drops the answer built from them. */
   clearPins: () => void;
-  openDrill: (key: string, title: string, records: ContextRecord[]) => void;
+  /** `source` says which chart and click opened it; the data panel shows it under the title. */
+  openDrill: (key: string, title: string, records: ContextRecord[], source: string) => void;
   /** `restore` false keeps the panels as they are (the user is toggling one right now). */
   closeDrill: (restore?: boolean) => void;
   togglePanel: (id: PanelId) => void;
@@ -202,10 +203,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       return { ...base, prompt: removeNameFromPrompt(s.prompt, chip.replace(/^[^:]+: /, "")), liveNbs: null, touched: panelsTouchedBy("pin-record") };
     });
   },
-  openDrill: (key, title, records) => {
-    logActivity("click", `You clicked a chart point: ${title}`, get().panelSnapshot ? "" : `data panel opened with ${records.length} record${records.length === 1 ? "" : "s"}; Plan Your Day, Next Best Step and Order Management collapsed`);
+  openDrill: (key, title, records, source) => {
+    logActivity("click", `You clicked ${title} in ${source}`, get().panelSnapshot ? "" : `data panel opened with ${records.length} record${records.length === 1 ? "" : "s"}; Plan Your Day, Next Best Step and Order Management collapsed`);
     set((s) => ({
-      drill: { key, title, records },
+      drill: { key, title, records, source },
       // Make room: collapse everything but the prompt. Remember the first state only, so swapping points keeps it.
       panelSnapshot: s.panelSnapshot ?? s.leftPanels,
       leftPanels: { ...s.leftPanels, plan: false, nbs: false, order: false },
