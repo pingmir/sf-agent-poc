@@ -1,11 +1,14 @@
 import json
+import os
 import shutil
 import subprocess
 
 from simple_salesforce import Salesforce
 
-_ORG = "dev-org"
-_HINT = "run: sf org login web --alias dev-org"
+_DEFAULT_ORG = "dev-org"
+# Alias of the sf CLI login to use. Override per machine with SF_ORG_ALIAS (env var or shell), not in git.
+_ORG = os.environ.get("SF_ORG_ALIAS", "").strip() or _DEFAULT_ORG
+_HINT = f"run: sf org login web --alias {_ORG}"
 
 
 def _sf_json(*args: str) -> dict:
