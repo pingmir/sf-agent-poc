@@ -1,13 +1,15 @@
 "use client";
 
 import { create } from "zustand";
+import { isDemoMode } from "@/lib/config";
+import { analyzePrompt } from "@/lib/live-data";
 import { createRecord } from "@/lib/create-record";
 import { validateAttachment, type FileLike } from "@/lib/file-validator";
 import { CRM_LOOKUP_DATA, ORDER_ENTITIES, ORDER_PLAYBOOKS, PLAYBOOKS, SF_OBJECT_STORE } from "@/lib/mock-data";
 import { panelsTouchedBy, type Panel } from "@/lib/focus";
 import { applyOrderAction } from "@/lib/order-flow";
 import { isSfId } from "@/lib/salesforce/guards";
-import type { ReasonFrame } from "@/lib/schemas";
+import type { NextBestStep, ReasonFrame } from "@/lib/schemas";
 import type {
   AttachedFile,
   CreatedRecord,
@@ -49,6 +51,8 @@ interface WorkspaceState {
   reasoning: boolean;
   /** True once the current AI run has streamed its first field (until then the card shows a skeleton). */
   nbsFresh: boolean;
+  /** Live mode: the streamed recommendation (null until Run AI Agent). Demo Mode uses `entities`. */
+  liveNbs: Partial<NextBestStep> | null;
   /** Panels changed by the last click; the rest are tagged as not updated. */
   touched: Panel[];
   // order management
@@ -82,6 +86,8 @@ interface WorkspaceState {
   beginReasoning: () => void;
   applyFrame: (f: ReasonFrame) => void;
   pinRecord: (r: { id: string; type: string; name: string }) => void;
+  /** Live mode: pin a real record and load a prompt about it (Leads and Briefing pages). */
+  analyzeRecord: (r: { id: string; type: string; name: string; detail: string }) => void;
   selectEntity: (key: EntityKey, announce?: boolean) => void;
   loadDealIntoPrompt: (key: EntityKey, prompt?: string) => void;
   setOrderViewMode: (m: OrderViewMode) => void;
@@ -101,18 +107,19 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   leftView: "home",
   drawerCollapsed: false,
   drawerDocked: true,
-  prompt: PLAYBOOKS[0].prompt,
-  chips: [...DEFAULT_CHIPS],
+  prompt: isDemoMode ? PLAYBOOKS[0].prompt : "",
+  chips: isDemoMode ? [...DEFAULT_CHIPS] : [],
   includeSfData: true,
   attachedFiles: [],
   attachModalOpen: false,
-  activePlaybookId: PLAYBOOKS[0].id,
+  activePlaybookId: isDemoMode ? PLAYBOOKS[0].id : null,
   activeOrderPlaybookId: null,
-  playbookLabel: PLAYBOOKS[0].playbookLabel,
+  playbookLabel: isDemoMode ? PLAYBOOKS[0].playbookLabel : "Live CRM",
   nbsSource: null,
   pinnedRecordIds: [],
   reasoning: false,
   nbsFresh: true,
+  liveNbs: null,
   touched: [],
   entities: cloneEntities(),
   activeEntityKey: "acme",
@@ -174,6 +181,22 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   removeFile: (name) => set((s) => ({ attachedFiles: s.attachedFiles.filter((f) => f.name !== name) })),
 
   runPlaybook: (kind, id) => {
+    if (!isDemoMode) {
+      // Live: a playbook only fills the prompt. The answer comes from Run AI Agent on real data.
+      const lp = (kind === "sales" ? PLAYBOOKS : ORDER_PLAYBOOKS).find((p) => p.id === id);
+      if (!lp) return;
+      set({
+        activePlaybookId: kind === "sales" ? id : null,
+        activeOrderPlaybookId: kind === "order" ? id : null,
+        prompt: `Run the "${lp.title}" playbook on my live Salesforce data${get().pinnedRecordIds.length ? " and the records I pinned" : ""}. ${lp.desc}`,
+        playbookLabel: lp.playbookLabel,
+        leftView: "home",
+        liveNbs: null,
+        touched: panelsTouchedBy("run-playbook"),
+        toast: `Loaded "${lp.title}" into the prompt. Click Run AI Agent.`,
+      });
+      return;
+    }
     const list = kind === "sales" ? PLAYBOOKS : ORDER_PLAYBOOKS;
     const pb: Playbook | undefined = list.find((p) => p.id === id);
     if (!pb) return;
@@ -214,7 +237,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       set({ toast: "Enter a prompt before running the AI agent." });
       throw new Error("Enter a prompt before running the AI agent.");
     }
-    set({ reasoning: true, nbsFresh: false, nbsSource: null, touched: panelsTouchedBy("run-agent") });
+    set({ liveNbs: null, reasoning: true, nbsFresh: false, nbsSource: null, touched: panelsTouchedBy("run-agent") });
   },
 
   applyFrame: (f) => {
@@ -229,6 +252,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
     // partial or done: merge the validated text fields into the active entity (state and gates stay in code).
     const o = f.object;
+    if (!isDemoMode) {
+      set((st) => ({
+        liveNbs: { ...(st.liveNbs ?? {}), ...o },
+        nbsFresh: true,
+        reasoning: f.type === "partial",
+        nbsSource: f.type === "done" ? (st.nbsSource ?? "AI agent • live CRM") : st.nbsSource,
+      }));
+      return;
+    }
     const e0 = s.entities[s.activeEntityKey];
     // First field of a new run: drop the previous answer so old and new text never mix.
     const e: OrderEntity = s.nbsFresh
@@ -264,6 +296,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       touched: panelsTouchedBy("pin-record"),
       toast: `Pinned ${chip}.`,
     }));
+  },
+
+  analyzeRecord: (r) => {
+    get().pinRecord(r);
+    set({ prompt: analyzePrompt(r), leftView: "home", liveNbs: null, touched: panelsTouchedBy("select-deal") });
   },
 
   selectEntity: (key, announce = true) => {

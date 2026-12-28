@@ -1,5 +1,6 @@
 "use client";
 
+import { isDemoMode } from "@/lib/config";
 import { ORDER_PLAYBOOKS, PLAYBOOKS } from "@/lib/mock-data";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 
@@ -11,7 +12,9 @@ export function PlaybooksTab({ kind }: { kind: "sales" | "order" }) {
   return (
     <div className="space-y-2">
       <p className="text-xs text-slate-500">
-        {kind === "sales"
+        {!isDemoMode
+          ? "Selecting a playbook fills the Prompt. Click Run AI Agent to analyze your live Salesforce data."
+          : kind === "sales"
           ? "8 curated sales intelligence playbooks. Selecting one fills the Prompt and updates Next Best Step and Order Management."
           : "6 curated Quote-to-Cash playbooks. Selecting one syncs Prompt, Next Best Step and Order Management."}
       </p>

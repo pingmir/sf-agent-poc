@@ -163,15 +163,13 @@ export function PlanYourDayTab() {
       <section className="space-y-1.5">
         <h3 className="text-xs font-semibold text-slate-900">Accounts To Watch (At Risk)</h3>
         {(plan?.watchlist ?? []).map((w) => (
-          <button
-            key={w.label}
-            type="button"
-            onClick={() => open("", w.label)}
-            className="flex w-full items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2 text-left text-xs hover:border-sr-sage/60"
-          >
-            <span className="font-medium text-slate-800">{w.label}</span>
-            <span className="text-[11px] text-amber-700">{w.note}</span>
-          </button>
+          <div key={w.label} className="flex items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 text-xs hover:border-sr-sage/60">
+            <button type="button" onClick={() => open("", w.label)} className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left">
+              <span className="font-medium text-slate-800">{w.label}</span>
+              <span className="text-[11px] text-amber-700">{w.note}</span>
+            </button>
+            {w.recordId && <SfLink label="Salesforce ↗" object={typeOf(w.recordId)} id={w.recordId} />}
+          </div>
         ))}
       </section>
     </div>

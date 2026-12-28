@@ -1,9 +1,15 @@
 "use client";
 
 import { CalendarClock, ListTodo, Mail } from "lucide-react";
+import { isDemoMode } from "@/lib/config";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
+import { LiveNextBestStepCard } from "./LiveNextBestStepCard";
 
 export function NextBestStepCard() {
+  return isDemoMode ? <DemoNextBestStepCard /> : <LiveNextBestStepCard />;
+}
+
+function DemoNextBestStepCard() {
   const { entities, activeEntityKey, nbsSource, showToast, reasoning, nbsFresh } = useWorkspaceStore();
   const e = entities[activeEntityKey];
   const rationale = e.nbsRationale.replace(/^Why:\s*/i, "");

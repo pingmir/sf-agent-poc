@@ -1,0 +1,54 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// isDemoMode is read once at import, so load the store fresh with live mode on.
+async function liveStore() {
+  vi.resetModules();
+  vi.stubEnv("NEXT_PUBLIC_DEMO_MODE", "false");
+  return (await import("./useWorkspaceStore")).useWorkspaceStore;
+}
+
+describe("live mode starts empty and stays real", () => {
+  beforeEach(() => vi.unstubAllEnvs());
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("has no fixture prompt, chips, recommendation or playbook on load", async () => {
+    const s = (await liveStore()).getState();
+    expect(s.prompt).toBe("");
+    expect(s.chips).toEqual([]);
+    expect(s.liveNbs).toBeNull();
+    expect(s.activePlaybookId).toBeNull();
+    expect(s.playbookLabel).toBe("Live CRM");
+  });
+
+  it("a playbook only fills the prompt; it never applies canned AI results", async () => {
+    const store = await liveStore();
+    const before = JSON.stringify(store.getState().entities);
+    store.getState().runPlaybook("sales", 1);
+    const s = store.getState();
+    expect(s.prompt).toMatch(/^Run the ".+" playbook on my live Salesforce data/);
+    expect(s.liveNbs).toBeNull();
+    expect(JSON.stringify(s.entities)).toBe(before);
+    expect(s.toast).toMatch(/Run AI Agent/);
+  });
+
+  it("streams the recommendation into liveNbs, not the fixture entities", async () => {
+    const store = await liveStore();
+    store.getState().setPrompt("Analyze my pipeline");
+    store.getState().beginReasoning();
+    expect(store.getState().liveNbs).toBeNull();
+    store.getState().applyFrame({ type: "partial", object: { nbsHeadline: "Call Acme" } });
+    store.getState().applyFrame({ type: "done", object: { nbsHeadline: "Call Acme", nbsRationale: "r" } as never });
+    const s = store.getState();
+    expect(s.liveNbs).toMatchObject({ nbsHeadline: "Call Acme", nbsRationale: "r" });
+    expect(s.reasoning).toBe(false);
+  });
+
+  it("analyzeRecord pins the real record and loads a prompt about it", async () => {
+    const store = await liveStore();
+    store.getState().analyzeRecord({ id: "00QgK00001TOM001AA", type: "Lead", name: "Tom Vance", detail: "IT Director" });
+    const s = store.getState();
+    expect(s.pinnedRecordIds).toEqual(["00QgK00001TOM001AA"]);
+    expect(s.prompt).toContain('Lead "Tom Vance"');
+    expect(s.leftView).toBe("home");
+  });
+});

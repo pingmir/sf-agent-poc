@@ -14,7 +14,7 @@ describe("initRecords", () => {
     ]);
     const recs = initRecords(ctx);
     expect(recs).toEqual([
-      { id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "75000 • Closed Won" },
+      { id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "75000 • Closed Won", status: "Closed Won" },
       { id: "00QgK00001TOM001AA", type: "Lead", name: "Tom Vance", detail: "IT Director • Acme" },
     ]);
     expect(JSON.stringify(recs)).not.toContain("Secret");

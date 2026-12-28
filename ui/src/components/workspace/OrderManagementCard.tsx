@@ -1,11 +1,13 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { isDemoMode } from "@/lib/config";
 import { useExecuteOrder } from "@/lib/hooks";
 import { ORDER_META } from "@/lib/mock-data";
 import { WORKFLOW_ACTIONS, activeAction, preflightGates, readinessPct } from "@/lib/order-flow";
 import type { OrderEntity, StepState } from "@/lib/types";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
+import { LiveOrderManagementCard } from "./LiveOrderManagementCard";
 import { PipelineBreadcrumb } from "./PipelineBreadcrumb";
 
 const TRACKER = ["Order Received", "Billing & ERP Sync", "Tenant Provisioning", "Customer Live"];
@@ -18,6 +20,10 @@ const stepStyle: Record<StepState, string> = {
 const stepLabel: Record<StepState, string> = { done: "Done", active: "Next", pending: "Pending" };
 
 export function OrderManagementCard() {
+  return isDemoMode ? <DemoOrderManagementCard /> : <LiveOrderManagementCard />;
+}
+
+function DemoOrderManagementCard() {
   const { entities, activeEntityKey, orderViewMode, setOrderViewMode, showOrderStatus, hideOrderStatus } =
     useWorkspaceStore();
   const e = entities[activeEntityKey];
