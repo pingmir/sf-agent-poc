@@ -17,6 +17,8 @@ WRITE_ATTRS = {"create", "update", "delete", "upsert", "insert", "undelete",
 APPROVED_WRITE_SITES = {
     ("src/uc3_notes_to_crm.py", "write"),        # behind interrupt() + approved is True
     ("scripts/seed_sample_data.py", "main"),     # behind a typed 'yes' confirmation
+    ("scripts/seed_pipeline_data.py", "main"),   # behind a typed 'yes' confirmation (and --dry-run never connects)
+    ("scripts/cleanup_pipeline_data.py", "main"),  # behind a typed 'yes' confirmation, markers only
 }
 
 
