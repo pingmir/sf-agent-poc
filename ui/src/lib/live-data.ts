@@ -1,0 +1,63 @@
+// Live-mode view rules: what the console shows from real Salesforce records. Pure; no fixtures.
+import type { ContextRecord } from "./schemas";
+
+export const byType = (records: ContextRecord[], type: string) => records.filter((r) => r.type === type);
+
+const CLOSED = /^closed/i;
+export const openDeals = (records: ContextRecord[]) => byType(records, "Opportunity").filter((r) => !CLOSED.test(r.status ?? ""));
+export const openLeads = (records: ContextRecord[]) => byType(records, "Lead").filter((r) => !CLOSED.test(r.status ?? ""));
+
+const WORKING_TYPES = ["Opportunity", "Quote", "Order"];
+/** The record Order Management works on: the most recently pinned Opportunity, Quote or Order. */
+export function activeRecord(records: ContextRecord[], pinnedIds: readonly string[]): ContextRecord | null {
+  for (let i = pinnedIds.length - 1; i >= 0; i--) {
+    const r = records.find((x) => x.id === pinnedIds[i] && WORKING_TYPES.includes(x.type));
+    if (r) return r;
+  }
+  return null;
+}
+
+export type LiveStepKey = "generateQuote" | "checkClearance" | "submitApprovals" | "submitOrder";
+export interface LiveStep {
+  key: LiveStepKey;
+  label: string;
+  enabled: boolean;
+  /** Why a step is unavailable (shown as a tooltip). */
+  reason?: string;
+}
+
+/** Quote statuses that unlock each step. They mirror the Apex service (docs/sales-rocket/apex). */
+const QUOTE_STEPS: [LiveStepKey, string, string][] = [
+  ["checkClearance", "Quote Clearance", "Draft"],
+  ["submitApprovals", "Submit Approvals", "Needs Review"],
+  ["submitOrder", "Submit Order", "Approved"],
+];
+
+export function liveOrderSteps(type: string, status: string | undefined): LiveStep[] {
+  if (type === "Opportunity") {
+    const closed = CLOSED.test(status ?? "");
+    return [{ key: "generateQuote", label: "Generate Quote", enabled: !closed, reason: closed ? "The opportunity is closed." : undefined }];
+  }
+  if (type === "Quote") {
+    return QUOTE_STEPS.map(([key, label, needs]) => ({
+      key,
+      label,
+      enabled: status === needs,
+      reason: status === needs ? undefined : `Needs Quote status "${needs}" (now "${status ?? "unknown"}").`,
+    }));
+  }
+  return [];
+}
+
+/** "orgfarm-123.develop.my.salesforce.com" -> "orgfarm-123" for the header badge. */
+export function orgLabel(instanceUrl: string | undefined): string {
+  if (!instanceUrl) return "Not connected";
+  try {
+    return `Connected to ${new URL(instanceUrl).hostname.split(".")[0]}`;
+  } catch {
+    return "Not connected";
+  }
+}
+
+export const analyzePrompt = (r: Pick<ContextRecord, "type" | "name" | "detail">) =>
+  `Analyze ${r.type} "${r.name}"${r.detail ? ` (${r.detail})` : ""} using my live Salesforce data, and recommend the fastest next step.`;

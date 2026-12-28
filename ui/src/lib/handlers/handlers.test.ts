@@ -48,7 +48,7 @@ describe("init", () => {
     expect(body.counts.opportunities).toBe(1);
     expect(body.atStake).toBe(75000);
     expect(body.instanceUrl).toBe("https://acme.my.salesforce.com");
-    expect(body.records).toEqual([{ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "75000 • Closed Won" }]);
+    expect(body.records).toEqual([{ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "75000 • Closed Won", status: "Closed Won" }]);
     expect(body.plan).toBeNull();
     expect(body.planPending).toBe(true);
     expect(fetchImpl).toHaveBeenCalledTimes(1);

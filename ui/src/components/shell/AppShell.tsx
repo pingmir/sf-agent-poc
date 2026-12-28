@@ -13,6 +13,7 @@ import { PromptCard } from "../workspace/PromptCard";
 import { ApiError } from "@/lib/api-client";
 import { isDemoMode } from "@/lib/config";
 import { useInit } from "@/lib/hooks";
+import { orgLabel } from "@/lib/live-data";
 import { CURRENT_USER } from "@/lib/mock-data";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { TopHeader } from "./TopHeader";
@@ -26,7 +27,7 @@ export function AppShell() {
   return (
     <div className="flex h-screen justify-center bg-slate-200">
       <div className="relative flex h-full w-full max-w-[1400px] flex-col overflow-hidden bg-sr-canvas shadow-xl">
-        <TopHeader activePlaybook={playbookLabel} userName={init.data?.user.name ?? CURRENT_USER} signedOut={signedOut} />
+        <TopHeader activePlaybook={playbookLabel} userName={init.data?.user.name ?? (isDemoMode ? CURRENT_USER : "Salesforce user")} signedOut={signedOut} orgBadge={isDemoMode ? undefined : orgLabel(init.data?.instanceUrl)} />
         {isDemoMode && (
           <div className="bg-amber-100 px-4 py-1 text-center text-[11px] text-amber-900">
             Demo Mode: fixture data only. No Salesforce, LLM or network calls.

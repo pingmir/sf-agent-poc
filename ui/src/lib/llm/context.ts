@@ -66,7 +66,8 @@ export function toContextRecord(object: string, row: Row): ContextRecord {
   const detail = [row.Amount ?? row.TotalAmount ?? row.GrandTotal, row.StageName ?? row.Status, row.Title ?? row.Company]
     .filter((v) => v !== undefined && v !== null && v !== "")
     .join(" • ");
-  return { id: String(row.Id), type: object, name, detail };
+  const status = row.StageName ?? row.Status;
+  return { id: String(row.Id), type: object, name, detail, ...(typeof status === "string" ? { status } : {}) };
 }
 
 export const playbooksFrom = (r: BatchResult | undefined) =>

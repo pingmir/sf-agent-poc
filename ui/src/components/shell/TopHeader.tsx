@@ -13,10 +13,12 @@ export function TopHeader({
   activePlaybook,
   userName,
   signedOut = false,
+  orgBadge = ORG_BADGE,
 }: {
   activePlaybook: string;
   userName: string;
   signedOut?: boolean;
+  orgBadge?: string;
 }) {
   return (
     <header className="flex h-12 shrink-0 items-center justify-between bg-sr-navy px-4 text-white">
@@ -34,7 +36,7 @@ export function TopHeader({
       <div className="flex items-center gap-3">
         <span className="hidden items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] sm:flex">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
-          {ORG_BADGE}
+          {orgBadge}
         </span>
         <button type="button" aria-label="Notifications" className="rounded p-1.5 hover:bg-white/10">
           <Bell className="h-4 w-4" aria-hidden />

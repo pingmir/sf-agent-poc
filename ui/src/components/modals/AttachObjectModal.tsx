@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { ALLOWED_EXTENSIONS, MAX_FILE_BYTES, formatBytes, validateAttachment } from "@/lib/file-validator";
 import { useDebounced, useSearch, useUploadFile } from "@/lib/hooks";
+import { isDemoMode } from "@/lib/config";
 import { CRM_LOOKUP_DATA } from "@/lib/mock-data";
 import type { SearchResponseHit } from "@/lib/schemas";
 import { lookupItemsFor, useWorkspaceStore } from "@/store/useWorkspaceStore";
@@ -24,7 +25,8 @@ export function AttachObjectModal() {
   const upload = useUploadFile();
 
   // Empty query: show the local list. 2+ characters: show what the server found.
-  const localItems = useMemo(() => lookupItemsFor(lookupExtras), [lookupExtras]);
+  // Live mode never lists fixture records: the list is empty until a search runs.
+  const localItems = useMemo(() => (isDemoMode ? lookupItemsFor(lookupExtras) : []), [lookupExtras]);
   const searching = term.trim().length >= 2;
 
   useEffect(() => {
