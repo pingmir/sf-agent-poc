@@ -54,6 +54,10 @@ interface WorkspaceState {
   drill: { key: string; title: string; records: ContextRecord[] } | null;
   /** Docked: the data panel stays open when the user clicks elsewhere. */
   drillDocked: boolean;
+  /** Left column panels: true = expanded. Plan Your Day starts collapsed. */
+  leftPanels: LeftPanels;
+  /** Panel states before the data panel opened, restored when it closes. */
+  panelSnapshot: LeftPanels | null;
   reasoning: boolean;
   /** True once the current AI run has streamed its first field (until then the card shows a skeleton). */
   nbsFresh: boolean;
@@ -86,7 +90,9 @@ interface WorkspaceState {
   /** Removes every pin and chip, empties the prompt and drops the answer built from them. */
   clearPins: () => void;
   openDrill: (key: string, title: string, records: ContextRecord[]) => void;
-  closeDrill: () => void;
+  /** `restore` false keeps the panels as they are (the user is toggling one right now). */
+  closeDrill: (restore?: boolean) => void;
+  togglePanel: (id: PanelId) => void;
   toggleDrillDock: () => void;
   openAttachModal: () => void;
   closeAttachModal: () => void;
@@ -115,6 +121,9 @@ interface WorkspaceState {
   clearToast: () => void;
 }
 
+export type PanelId = "plan" | "prompt" | "nbs" | "order";
+export type LeftPanels = Record<PanelId, boolean>;
+
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   railTab: "plan",
   leftView: "home",
@@ -133,6 +142,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   pinnedChips: {},
   drill: null,
   drillDocked: false,
+  leftPanels: { plan: false, prompt: true, nbs: true, order: true },
+  panelSnapshot: null,
   reasoning: false,
   nbsFresh: true,
   liveNbs: null,
@@ -179,8 +190,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       if (Object.keys(rest).length === 0) return { ...base, prompt: "", liveNbs: null, touched: panelsTouchedBy("pin-record") };
       return { ...base, prompt: removeNameFromPrompt(s.prompt, chip.replace(/^[^:]+: /, "")), liveNbs: null, touched: panelsTouchedBy("pin-record") };
     }),
-  openDrill: (key, title, records) => set({ drill: { key, title, records } }),
-  closeDrill: () => set({ drill: null }),
+  openDrill: (key, title, records) =>
+    set((s) => ({
+      drill: { key, title, records },
+      // Make room: collapse everything but the prompt. Remember the first state only, so swapping points keeps it.
+      panelSnapshot: s.panelSnapshot ?? s.leftPanels,
+      leftPanels: { ...s.leftPanels, plan: false, nbs: false, order: false },
+    })),
+  closeDrill: (restore = true) => set((s) => ({ drill: null, panelSnapshot: null, leftPanels: restore && s.panelSnapshot ? s.panelSnapshot : s.leftPanels })),
+  togglePanel: (id) => set((s) => ({ leftPanels: { ...s.leftPanels, [id]: !s.leftPanels[id] } })),
   toggleDrillDock: () => set((s) => ({ drillDocked: !s.drillDocked })),
   clearPins: () =>
     set({ chips: [], pinnedChips: {}, pinnedRecordIds: [], prompt: "", liveNbs: null, touched: panelsTouchedBy("pin-record"), toast: "Cleared all pins and the prompt." }),

@@ -20,7 +20,8 @@ export function DrillPanel() {
     if (!isOpen || docked) return;
     const onPointer = (e: PointerEvent) => {
       if (!(e.target instanceof Element) || e.target.closest("[data-drill-panel],[data-drill-source]")) return;
-      close();
+      // A left-panel header the user is toggling keeps the panels as they are; any other click restores them.
+      close(!e.target.closest("[data-panel-toggle]"));
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("pointerdown", onPointer, true);
@@ -35,8 +36,8 @@ export function DrillPanel() {
   const today = new Date().toISOString().slice(0, 10);
 
   return (
-    <section aria-label="Chart data" data-drill-panel className="max-h-[40vh] shrink-0 overflow-y-auto border-t-2 border-sr-sage bg-white shadow-[0_-4px_12px_rgba(15,23,42,0.08)]">
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2">
+    <section aria-label="Chart data" data-drill-panel className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border-2 border-sr-sage bg-white">
+      <div className="z-10 flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2">
         <h2 className="text-xs font-semibold text-slate-900">{drill.title}</h2>
         <div className="flex items-center gap-1">
           <button
@@ -49,7 +50,7 @@ export function DrillPanel() {
             {docked ? <PinOff className="h-3.5 w-3.5" aria-hidden /> : <Pin className="h-3.5 w-3.5" aria-hidden />}
             {docked ? "Undock" : "Dock"}
           </button>
-          <button type="button" onClick={close} aria-label="Close data panel" className="rounded p-1 text-slate-500 hover:bg-slate-100">
+          <button type="button" onClick={() => close()} aria-label="Close data panel" className="rounded p-1 text-slate-500 hover:bg-slate-100">
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
@@ -57,7 +58,7 @@ export function DrillPanel() {
       {drill.records.length === 0 ? (
         <p className="p-4 text-xs text-slate-500">No records for this selection.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full min-w-[640px] text-left text-xs">
             <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
               <tr>
