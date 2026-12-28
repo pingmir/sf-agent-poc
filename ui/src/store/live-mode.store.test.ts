@@ -140,6 +140,11 @@ describe("live mode starts empty and stays real", () => {
     expect(store.getState().activePanel).toBe("nbs");
     store.getState().setActivePanel("drill");
     expect(store.getState().activePanel).toBe("drill");
+    // A click in the right panel replaces the left highlight; a later left click replaces it back.
+    store.getState().setActivePanel("right:pipeline");
+    expect(store.getState().activePanel).toBe("right:pipeline");
+    store.getState().togglePanel("prompt");
+    expect(store.getState().activePanel).toBe("prompt");
   });
 
   it("writes the user's clicks, affected panels and AI result to the activity log", async () => {

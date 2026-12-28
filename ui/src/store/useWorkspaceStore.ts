@@ -134,7 +134,7 @@ let answeringLogged = false;
 
 export type PanelId = "plan" | "prompt" | "nbs" | "order";
 export type LeftPanels = Record<PanelId, boolean>;
-export type ActivePanel = PanelId | "drill";
+export type ActivePanel = PanelId | "drill" | `right:${string}`;
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   railTab: "plan",
