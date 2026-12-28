@@ -3,6 +3,7 @@
 // TanStack Query bindings. Demo Mode needs no special casing here: the BFF routes serve fixtures.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { logActivity } from "./activity";
 import { isDemoMode } from "./config";
 import type { WorkflowKey } from "./types";
 import { ApiError, postQuickCreate, fetchInit, fetchPlan, runOrderCommand, searchRecords, streamReason, uploadFile } from "./api-client";
@@ -77,6 +78,7 @@ export function useExecuteOrder() {
     const rec = init.data?.records.find((r) => r.type === type && s.pinnedRecordIds.includes(r.id));
     if (!rec?.modstamp) return s.showToast(`Pin a ${type} from Related Records first.`);
     if (!window.confirm(`Run "${action}" on ${type} "${rec.name}" in Salesforce?`)) return;
+    logActivity("click", `You confirmed "${action}" on ${type} "${rec.name}"; sending it to Salesforce`);
     const sig = `${action}:${rec.id}:${rec.modstamp}`;
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: crypto.randomUUID() };
     cmd.mutate(
@@ -84,9 +86,13 @@ export function useExecuteOrder() {
       {
         onSuccess: (r) => {
           attempt.current = null;
+          logActivity("click", `Order step "${action}" completed in Salesforce for ${rec.name}`, r.message ?? "");
           s.showToast(r.message ?? "Order step completed in Salesforce.");
         },
-        onError: (e) => s.showToast(e instanceof Error ? e.message : "The order step failed."),
+        onError: (e) => {
+          logActivity("error", `Order step "${action}" failed: ${e instanceof Error ? e.message : "unknown error"}`);
+          s.showToast(e instanceof Error ? e.message : "The order step failed.");
+        },
       },
     );
   }
