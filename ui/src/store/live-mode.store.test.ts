@@ -51,4 +51,26 @@ describe("live mode starts empty and stays real", () => {
     expect(s.prompt).toContain('Lead "Tom Vance"');
     expect(s.leftView).toBe("home");
   });
+
+  it("every new action replaces the previous pins and chips", async () => {
+    const store = await liveStore();
+    store.getState().analyzeRecord({ id: "00QgK00001TOM001AA", type: "Lead", name: "Tom Vance", detail: "IT" });
+    store.getState().analyzeRecord({ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "75000" });
+    expect(store.getState().pinnedRecordIds).toEqual(["006gK00001ACME01AA"]);
+    expect(store.getState().chips).toEqual(["Opportunity: Acme"]);
+    store.getState().runLiveAction({ title: "T", prompt: "p", pinCount: 1, records: [{ id: "0Q0gK00001QUOTE1AA", type: "Quote", name: "Q1", detail: "" }] });
+    expect(store.getState().pinnedRecordIds).toEqual(["0Q0gK00001QUOTE1AA"]);
+    expect(store.getState().chips).toEqual(["Quote: Q1"]);
+    store.getState().runPlaybook("sales", 1);
+    expect(store.getState().pinnedRecordIds).toEqual([]);
+    expect(store.getState().chips).toEqual([]);
+  });
+  it("removing a record chip also unpins the record", async () => {
+    const store = await liveStore();
+    store.getState().pinRecord({ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme" });
+    store.getState().pinRecord({ id: "00QgK00001TOM001AA", type: "Lead", name: "Tom" });
+    store.getState().removeChip("Lead: Tom");
+    expect(store.getState().pinnedRecordIds).toEqual(["006gK00001ACME01AA"]);
+    expect(store.getState().chips).toEqual(["Opportunity: Acme"]);
+  });
 });

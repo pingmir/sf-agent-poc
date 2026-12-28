@@ -14,7 +14,7 @@ const entityFor = (title: string, label?: string): EntityKey | undefined =>
   PLAN_PRIORITIES.find((p) => p.title === title)?.entityKey ?? PLAN_WATCHLIST.find((w) => w.label === label)?.entityKey;
 
 export function PlanYourDayTab() {
-  const { completedTasks, toggleTask, openView, selectEntity, loadDealIntoPrompt } = useWorkspaceStore();
+  const { completedTasks, toggleTask, openView, selectEntity, loadDealIntoPrompt, analyzeRecord } = useWorkspaceStore();
   const q = useInit();
   const planQ = usePlan(Boolean(q.data?.planPending));
 
@@ -58,7 +58,9 @@ export function PlanYourDayTab() {
 
   const typeOf = (id?: string) => d.records.find((r) => r.id === id)?.type ?? "";
 
-  const open = (title: string, label?: string) => {
+  const open = (title: string, label?: string, recordId?: string) => {
+    const rec = !d.demo && recordId ? d.records.find((r) => r.id === recordId) : undefined;
+    if (rec) return analyzeRecord(rec);
     const key = entityFor(title, label);
     if (key) selectEntity(key);
     else
@@ -116,8 +118,8 @@ export function PlanYourDayTab() {
             key={p.title}
             role="button"
             tabIndex={0}
-            onClick={() => open(p.title)}
-            onKeyDown={(e) => e.key === "Enter" && open(p.title)}
+            onClick={() => open(p.title, undefined, p.recordId)}
+            onKeyDown={(e) => e.key === "Enter" && open(p.title, undefined, p.recordId)}
             className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 p-2.5 hover:border-sr-sage/60"
           >
             <div className="min-w-0">
@@ -164,9 +166,9 @@ export function PlanYourDayTab() {
         <h3 className="text-xs font-semibold text-slate-900">Accounts To Watch (At Risk)</h3>
         {(plan?.watchlist ?? []).map((w) => (
           <div key={w.label} className="flex items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 text-xs hover:border-sr-sage/60">
-            <button type="button" onClick={() => open("", w.label)} className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left">
-              <span className="font-medium text-slate-800">{w.label}</span>
-              <span className="text-[11px] text-amber-700">{w.note}</span>
+            <button type="button" onClick={() => open("", w.label, w.recordId)} className="block min-w-0 flex-1 text-left">
+              <span className="block font-medium text-slate-800">{w.label}</span>
+              <span className="block text-[11px] text-amber-700">{w.note}</span>
             </button>
             {w.recordId && <SfLink label="Salesforce ↗" object={typeOf(w.recordId)} id={w.recordId} />}
           </div>
