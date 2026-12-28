@@ -11,6 +11,7 @@ import { NextBestStepCard } from "../workspace/NextBestStepCard";
 import { OrderManagementCard } from "../workspace/OrderManagementCard";
 import { PromptCard } from "../workspace/PromptCard";
 import { PlanSections } from "../drawer/PlanYourDayTab";
+import { CollapsiblePanel } from "../ui/CollapsiblePanel";
 import { DrillPanel } from "../workspace/DrillPanel";
 import { ApiError } from "@/lib/api-client";
 import { isDemoMode } from "@/lib/config";
@@ -23,6 +24,7 @@ import { TopHeader } from "./TopHeader";
 export function AppShell() {
   const leftView = useWorkspaceStore((s) => s.leftView);
   const playbookLabel = useWorkspaceStore((s) => s.playbookLabel);
+  const drillOpen = useWorkspaceStore((s) => s.drill !== null);
   const init = useInit();
   const signedOut = init.error instanceof ApiError && init.error.status === 401;
 
@@ -36,37 +38,39 @@ export function AppShell() {
           </div>
         )}
         <div className="relative flex min-h-0 flex-1">
-          <main className="min-w-0 flex-[3] basis-0 overflow-y-auto p-4">
-            <div className="w-full space-y-4">
+          <main className="flex min-w-0 flex-[3] basis-0 flex-col overflow-hidden p-4">
+            <div className={`space-y-4 overflow-y-auto ${drillOpen ? "max-h-[55%] shrink-0 pb-4" : "min-h-0 flex-1"}`}>
               {leftView === "home" && (
                 <>
-                  <details className="group rounded-xl border border-slate-200 bg-white">
-                    <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-slate-900">
-                      Plan Your Day
-                      <span className="text-[11px] font-medium text-slate-500 group-open:hidden">Show</span>
-                      <span className="hidden text-[11px] font-medium text-slate-500 group-open:inline">Hide</span>
-                    </summary>
-                    <div className="border-t border-slate-100 p-4">
+                  <CollapsiblePanel id="plan" title="Plan Your Day">
+                    <section aria-labelledby="plan-main-heading" className="rounded-xl border border-slate-200 bg-white p-4">
+                      <h2 id="plan-main-heading" className="mb-3 text-sm font-semibold text-slate-900">Plan Your Day</h2>
                       <PlanSections variant="main" />
-                    </div>
-                  </details>
-                  <PromptCard />
-                  <PanelFocus panel="nbs">
-                    <NextBestStepCard />
-                  </PanelFocus>
-                  <PanelFocus panel="order">
-                    <OrderManagementCard />
-                  </PanelFocus>
+                    </section>
+                  </CollapsiblePanel>
+                  <CollapsiblePanel id="prompt" title="Prompt">
+                    <PromptCard />
+                  </CollapsiblePanel>
+                  <CollapsiblePanel id="nbs" title="Next Best Step">
+                    <PanelFocus panel="nbs">
+                      <NextBestStepCard />
+                    </PanelFocus>
+                  </CollapsiblePanel>
+                  <CollapsiblePanel id="order" title="Order Management">
+                    <PanelFocus panel="order">
+                      <OrderManagementCard />
+                    </PanelFocus>
+                  </CollapsiblePanel>
                 </>
               )}
               {leftView === "briefing" && <BriefingView />}
               {leftView === "leads" && <LeadsView />}
             </div>
+            <DrillPanel />
           </main>
           <DockableDrawer />
           <RightRail />
         </div>
-        <DrillPanel />
       </div>
       <AttachObjectModal />
       <Toast />

@@ -5,7 +5,7 @@ import { money } from "./HBars";
 const COLORS = ["#2f6f5e", "#3b82a6", "#c58b2a", "#8a5fb0", "#c2526a", "#94a3b8"];
 
 const Card = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <figure data-drill-source className="rounded-lg border border-slate-200 bg-white p-2.5">
+  <figure data-drill-source className="flex h-full min-h-0 flex-col rounded-lg border border-slate-200 bg-white p-2.5">
     <figcaption className="mb-1.5 text-[11px] font-semibold text-slate-700">{title}</figcaption>
     {children}
   </figure>
@@ -19,8 +19,8 @@ export function Donut({ title, slices, total, selected, onSelect }: { title: str
   const starts = slices.map((_, i) => slices.slice(0, i).reduce((n, x) => n + x.share * c, 0));
   return (
     <Card title={title}>
-      <div className="flex flex-col items-center gap-2">
-        <svg viewBox="0 0 100 100" className="aspect-square w-1/2 max-w-[8.5rem] shrink-0 -rotate-90" role="img" aria-label={title}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-2">
+        <svg viewBox="0 0 100 100" className="aspect-square max-h-[34vh] w-1/2 min-w-[6rem] max-w-[14rem] shrink-0 -rotate-90" role="img" aria-label={title}>
           <circle cx="50" cy="50" r={r} fill="none" stroke="#f1f5f9" strokeWidth="14" />
           {slices.map((s, i) => {
             const len = s.share * c;
@@ -67,14 +67,14 @@ export function Funnel({ title, rows, selected, onSelect }: { title: string; row
   if (rows.length === 0) return null;
   return (
     <Card title={title}>
-      <ul className="space-y-0.5">
+      <ul className="flex flex-1 flex-col gap-0.5">
         {rows.map((r, i) => (
-          <li key={r.stage}>
+          <li key={r.stage} className="flex min-h-[18px] flex-1 items-stretch">
             <button
               type="button"
               aria-pressed={selected === r.stage}
               onClick={() => onSelect?.(r.stage)}
-              className={`flex h-[18px] items-center justify-between gap-2 rounded px-2 text-left text-[10px] text-white ${selected === r.stage ? "ring-2 ring-slate-900/60" : ""}`}
+              className={`flex h-full items-center justify-between gap-2 rounded px-2 text-left text-[10px] text-white ${selected === r.stage ? "ring-2 ring-slate-900/60" : ""}`}
               style={{ width: `${r.width}%`, background: COLORS[i % COLORS.length], minWidth: "6.5rem" }}
             >
               <span className="truncate">{r.stage}</span>
@@ -141,7 +141,7 @@ export function Treemap({ title, blocks, selected, onSelect }: { title: string; 
   if (blocks.length === 0) return null;
   return (
     <Card title={title}>
-      <ul className="flex flex-wrap gap-1">
+      <ul className="flex flex-1 flex-wrap content-stretch gap-1">
         {blocks.map((b) => (
           <li key={b.name} className="flex" style={{ flex: `${Math.max(1, Math.round(b.share * 100))} 1 ${Math.max(4.5, b.share * 14)}rem` }}>
             <button

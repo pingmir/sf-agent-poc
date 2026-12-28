@@ -113,4 +113,23 @@ describe("live mode starts empty and stays real", () => {
     store.getState().toggleDrillDock();
     expect(store.getState().drillDocked).toBe(false);
   });
+
+  it("opening the data panel collapses everything but the prompt; closing restores the panels", async () => {
+    const store = await liveStore();
+    expect(store.getState().leftPanels).toEqual({ plan: false, prompt: true, nbs: true, order: true });
+    store.getState().togglePanel("plan");
+    store.getState().openDrill("stage:A", "A", []);
+    expect(store.getState().leftPanels).toEqual({ plan: false, prompt: true, nbs: false, order: false });
+    store.getState().openDrill("stage:B", "B", []); // swapping points keeps the first snapshot
+    store.getState().closeDrill();
+    expect(store.getState().leftPanels).toEqual({ plan: true, prompt: true, nbs: true, order: true });
+    expect(store.getState().drill).toBeNull();
+  });
+  it("closing without restore keeps the panels as the user left them", async () => {
+    const store = await liveStore();
+    store.getState().openDrill("stage:A", "A", []);
+    store.getState().closeDrill(false);
+    store.getState().togglePanel("nbs");
+    expect(store.getState().leftPanels).toEqual({ plan: false, prompt: true, nbs: true, order: false });
+  });
 });
