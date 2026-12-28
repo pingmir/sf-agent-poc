@@ -132,4 +132,13 @@ describe("live mode starts empty and stays real", () => {
     store.getState().togglePanel("nbs");
     expect(store.getState().leftPanels).toEqual({ plan: false, prompt: true, nbs: true, order: false });
   });
+
+  it("tracks the active panel: the one last toggled or clicked, one at a time", async () => {
+    const store = await liveStore();
+    expect(store.getState().activePanel).toBeNull();
+    store.getState().togglePanel("nbs");
+    expect(store.getState().activePanel).toBe("nbs");
+    store.getState().setActivePanel("drill");
+    expect(store.getState().activePanel).toBe("drill");
+  });
 });

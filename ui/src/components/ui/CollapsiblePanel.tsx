@@ -3,36 +3,42 @@
 import type { ReactNode } from "react";
 import { type PanelId, useWorkspaceStore } from "@/store/useWorkspaceStore";
 
+// One light tone per panel so the stack is easy to tell apart at a glance.
+const TONES: Record<PanelId, string> = {
+  plan: "bg-emerald-50 text-emerald-950",
+  prompt: "bg-orange-50 text-orange-950",
+  nbs: "bg-sky-50 text-sky-950",
+  order: "bg-violet-50 text-violet-950",
+};
+
 /**
- * Show/Hide wrapper for the panels in the left column. Collapsed: a slim titled bar. Expanded: the panel with a Hide link above it.
+ * Panel with a coloured header bar. Clicking anywhere on the bar shows or hides the panel.
+ * The panel the user last clicked or focused gets a coral outline ("active panel").
  * State lives in the store so the data panel can collapse and restore the column.
  */
 export function CollapsiblePanel({ id, title, children }: { id: PanelId; title: string; children: ReactNode }) {
   const open = useWorkspaceStore((s) => s.leftPanels[id]);
+  const active = useWorkspaceStore((s) => s.activePanel === id);
   const toggle = useWorkspaceStore((s) => s.togglePanel);
+  const setActive = useWorkspaceStore((s) => s.setActivePanel);
 
-  if (!open) {
-    return (
+  return (
+    <div
+      onPointerDownCapture={() => setActive(id)}
+      onFocusCapture={() => setActive(id)}
+      className={`rounded-xl border-2 transition-colors ${active ? "border-sr-coral" : "border-transparent"}`}
+    >
       <button
         type="button"
         data-panel-toggle
-        aria-expanded={false}
+        aria-expanded={open}
         onClick={() => toggle(id)}
-        className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-semibold text-slate-900 hover:border-sr-sage/60"
+        className={`flex w-full items-center justify-between rounded-lg border-l-4 px-4 py-3 text-left text-[17px] font-semibold ${TONES[id]} ${active ? "border-sr-coral" : "border-transparent"} hover:brightness-95`}
       >
         {title}
-        <span className="text-[11px] font-medium text-slate-500">Show</span>
+        <span className="text-xs font-medium opacity-70">{open ? "Hide ▲" : "Show ▼"}</span>
       </button>
-    );
-  }
-  return (
-    <div>
-      <div className="mb-1 flex justify-end">
-        <button type="button" data-panel-toggle aria-expanded onClick={() => toggle(id)} className="text-[11px] font-medium text-slate-500 hover:text-slate-800">
-          Hide {title} ▲
-        </button>
-      </div>
-      {children}
+      {open && <div className="mt-1.5">{children}</div>}
     </div>
   );
 }

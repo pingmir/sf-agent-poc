@@ -44,7 +44,7 @@ export function AppShell() {
                 <>
                   <CollapsiblePanel id="plan" title="Plan Your Day">
                     <section aria-labelledby="plan-main-heading" className="rounded-xl border border-slate-200 bg-white p-4">
-                      <h2 id="plan-main-heading" className="mb-3 text-sm font-semibold text-slate-900">Plan Your Day</h2>
+                      <h2 id="plan-main-heading" className="sr-only">Plan Your Day</h2>
                       <PlanSections variant="main" />
                     </section>
                   </CollapsiblePanel>

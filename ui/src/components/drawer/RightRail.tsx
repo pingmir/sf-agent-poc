@@ -40,9 +40,7 @@ export function RightRail() {
             onClick={() => selectRailTab(id)}
             className={`flex w-9 flex-col items-center gap-1.5 rounded-lg py-3 text-[11px] font-medium transition ${
               active
-                ? id === "home"
-                  ? "border border-sr-sage/40 bg-emerald-50 text-sr-sage"
-                  : "bg-sr-sage text-white shadow-xs hover:bg-sr-sage-hover"
+                ? "bg-sr-coral text-sr-navy shadow-xs hover:brightness-95"
                 : "text-slate-600 hover:bg-slate-200/70"
             }`}
           >
