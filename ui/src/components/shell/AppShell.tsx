@@ -42,12 +42,6 @@ export function AppShell() {
             <div className={`space-y-4 overflow-y-auto ${drillOpen ? "max-h-[55%] shrink-0 pb-4" : "min-h-0 flex-1"}`}>
               {leftView === "home" && (
                 <>
-                  <CollapsiblePanel id="plan" title="Plan Your Day">
-                    <section aria-labelledby="plan-main-heading" className="rounded-xl border border-slate-200 bg-white p-4">
-                      <h2 id="plan-main-heading" className="sr-only">Plan Your Day</h2>
-                      <PlanSections variant="main" />
-                    </section>
-                  </CollapsiblePanel>
                   <CollapsiblePanel id="prompt" title="Prompt">
                     <PromptCard />
                   </CollapsiblePanel>
@@ -55,6 +49,12 @@ export function AppShell() {
                     <PanelFocus panel="nbs">
                       <NextBestStepCard />
                     </PanelFocus>
+                  </CollapsiblePanel>
+                  <CollapsiblePanel id="plan" title="Plan Your Day">
+                    <section aria-labelledby="plan-main-heading" className="rounded-xl border border-slate-200 bg-white p-4">
+                      <h2 id="plan-main-heading" className="sr-only">Plan Your Day</h2>
+                      <PlanSections variant="main" />
+                    </section>
                   </CollapsiblePanel>
                   <CollapsiblePanel id="order" title="Order Management">
                     <PanelFocus panel="order">
