@@ -164,21 +164,3 @@ export function Treemap({ title, blocks, selected, onSelect }: { title: string; 
     </Card>
   );
 }
-
-/** Half-circle gauge: how much of the open amount is at risk. */
-export function Gauge({ title, share, atRisk, open, selected, onSelect }: { title: string; share: number; atRisk: number; open: number; selected?: boolean; onSelect?: () => void }) {
-  if (open === 0) return null;
-  const len = Math.PI * 40;
-  return (
-    <Card title={title}>
-      <button type="button" aria-pressed={selected} onClick={onSelect} className={`flex w-full items-center gap-3 rounded text-left hover:bg-slate-50 ${selected ? "bg-slate-100" : ""}`}>
-        <svg viewBox="0 0 100 56" className="h-16 w-28 shrink-0" role="img" aria-label={`${Math.round(share * 100)}% of open amount at risk`}>
-          <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="#f1f5f9" strokeWidth="10" strokeLinecap="round" />
-          <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke={share > 0.4 ? "#ef4444" : share > 0.2 ? "#f59e0b" : "#2f6f5e"} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${share * len} ${len}`} />
-          <text x="50" y="46" textAnchor="middle" className="fill-slate-900 text-[16px] font-semibold">{Math.round(share * 100)}%</text>
-        </svg>
-        <p className="text-[11px] text-slate-600">{money(atRisk)} of {money(open)} open amount sits in overdue or quiet deals. Click to list them.</p>
-      </button>
-    </Card>
-  );
-}

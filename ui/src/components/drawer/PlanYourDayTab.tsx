@@ -8,7 +8,7 @@ import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { amountOf, openDeals, stageTotals } from "@/lib/live-data";
 import { accountRisks, amountBars, atRiskDeals, atRiskShare, dealsInStages, donutSlices, funnelRows, riskBlocks } from "@/lib/plan-charts";
 import { money } from "../ui/HBars";
-import { Donut, DotPlot, Funnel, Gauge, Treemap } from "../ui/PlanCharts";
+import { Donut, DotPlot, Funnel, Treemap } from "../ui/PlanCharts";
 import { SfLink } from "../ui/SfLink";
 
 // Demo fixtures know which console entity each priority belongs to; live plans only have text.
@@ -20,6 +20,15 @@ export function PlanYourDayTab() {
 }
 
 /** The plan's sections. "panel" (right drawer) adds a pipeline view and an accounts-at-risk panel; "main" is the full-width copy under Order Management. */
+/** Running position number on a Plan Your Day card. */
+function CardNumber({ n }: { n: number }) {
+  return (
+    <span aria-label={`Card ${n}`} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sr-coral text-xs font-semibold text-sr-navy">
+      {n}
+    </span>
+  );
+}
+
 export function PlanSections({ variant }: { variant: "panel" | "main" }) {
   const { completedTasks, toggleTask, openView, selectEntity, loadDealIntoPrompt, analyzeRecord, runLiveAction, openDrill } = useWorkspaceStore();
   const drillKey = useWorkspaceStore((s) => s.drill?.key);
@@ -65,6 +74,10 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
       ];
 
   const typeOf = (id?: string) => d.records.find((r) => r.id === id)?.type ?? "";
+  // One running number across the cards, top to bottom: summary, priorities, leads, watchlist.
+  const priorityCount = plan?.priorities.length ?? 0;
+  const numLeads = 2 + priorityCount;
+  const numWatch = (i: number) => numLeads + 1 + i;
   const live = !d.demo;
   const today = new Date().toISOString().slice(0, 10);
   const deals = openDeals(d.records);
@@ -145,8 +158,9 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
       <section className="space-y-2">
         <h3 className="text-xs font-semibold text-slate-900">Deal-Closing Priorities</h3>
 
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 p-2.5">
-          <div className="min-w-0">
+        <div className="flex items-center gap-2 rounded-lg border border-slate-200 p-2.5">
+          <CardNumber n={1} />
+          <div className="min-w-0 flex-1">
             <div className="truncate text-xs font-medium text-slate-800">Pipeline Momentum &amp; Risk Summary</div>
             <div className="text-[11px] text-slate-500">{d.counts.opportunities} open deals in view</div>
           </div>
@@ -159,16 +173,17 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
           </button>
         </div>
 
-        {(plan?.priorities ?? []).map((p) => (
+        {(plan?.priorities ?? []).map((p, i) => (
           <div
             key={p.title}
             role="button"
             tabIndex={0}
             onClick={() => open(p.title, undefined, p.recordId)}
             onKeyDown={(e) => e.key === "Enter" && open(p.title, undefined, p.recordId)}
-            className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 p-2.5 hover:border-sr-sage/60"
+            className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2.5 hover:border-sr-sage/60"
           >
-            <div className="min-w-0">
+            <CardNumber n={2 + i} />
+            <div className="min-w-0 flex-1">
               <div className="truncate text-xs font-medium text-slate-800">{p.title}</div>
               <div className="text-[11px] text-slate-500">{p.detail}</div>
             </div>
@@ -188,8 +203,9 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
           />
         )}
 
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 p-2.5">
-          <div className="min-w-0">
+        <div className="flex items-center gap-2 rounded-lg border border-slate-200 p-2.5">
+          <CardNumber n={numLeads} />
+          <div className="min-w-0 flex-1">
             <div className="truncate text-xs font-medium text-slate-800">
               Inbound Leads — {d.counts.leads} Qualified Signals
             </div>
@@ -241,19 +257,27 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
       ) : (
       <section className="space-y-1.5">
         <h3 className="text-xs font-semibold text-slate-900">Accounts To Watch (At Risk)</h3>
-        {live && <Gauge
-          title="Open amount at risk"
-          share={share.share}
-          atRisk={share.atRisk}
-          open={share.open}
-          selected={drillKey === "risk:all"}
-          onSelect={() => {
-            const rows = atRiskDeals(d.records, today);
-            openDrill("risk:all", `All at-risk deals · ${plural(rows.length)}`, rows);
-          }}
-        />}
-        {(plan?.watchlist ?? []).map((w) => (
+        {live && share.open > 0 && (
+          <button
+            type="button"
+            data-drill-source
+            aria-pressed={drillKey === "risk:all"}
+            onClick={() => {
+              const rows = atRiskDeals(d.records, today);
+              openDrill("risk:all", `All at-risk deals · ${plural(rows.length)}`, rows);
+            }}
+            className={`block w-full rounded-lg border p-3 text-left hover:bg-red-50/60 ${drillKey === "risk:all" ? "border-red-400 bg-red-50" : "border-slate-200 bg-white"}`}
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Open amount at risk</div>
+            <div className="text-3xl font-bold text-red-600">{money(share.atRisk)}</div>
+            <div className="text-xs text-slate-600">
+              {Math.round(share.share * 100)}% of {money(share.open)} open amount sits in overdue or quiet deals. Click to list them.
+            </div>
+          </button>
+        )}
+        {(plan?.watchlist ?? []).map((w, i) => (
           <div key={w.label} className="flex items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 text-xs hover:border-sr-sage/60">
+            <CardNumber n={numWatch(i)} />
             <button type="button" onClick={() => open("", w.label, w.recordId)} className="block min-w-0 flex-1 text-left">
               <span className="block font-medium text-slate-800">{w.label}</span>
               <span className="block text-[11px] text-amber-700">{w.note}</span>
