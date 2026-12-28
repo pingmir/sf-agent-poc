@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "check:gemini": "node --env-file=.env.local scripts/check-gemini.mjs",
     "test": "vitest run"
   },
   "dependencies": {

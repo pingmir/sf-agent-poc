@@ -65,6 +65,7 @@ Symptom if wrong: `error=redirect_uri_mismatch` on the Salesforce login page mea
 - [ ] Go to aistudio.google.com, sign in, **Get API key → Create API key**.
 - [ ] Copy it to `GOOGLE_GENERATIVE_AI_API_KEY` (**Secret**).
 - [ ] **Model (optional):** set `GEMINI_MODEL` (Config) to pin a model id. If unset, the app uses the `gemini-flash-latest` alias. If the toast says "Gemini model was not found for this key", set `GEMINI_MODEL` to a model id your key lists in AI Studio.
+- [ ] **Check the key and model:** run `pnpm --dir ui check:gemini`. It lists the models your key can call and times one tiny test call, printing Google's real error (404 model not found, 403 key or project, 429 quota). Set `GEMINI_MODEL` to a model from that list.
 - [ ] Free-tier limits apply (requests per minute and per day). A "quota or rate limit" hint means wait or upgrade billing.
 - [ ] Review: AI Studio's usage and rate-limit pages show request counts and errors for the key.
 
