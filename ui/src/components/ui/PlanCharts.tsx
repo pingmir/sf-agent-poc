@@ -87,29 +87,53 @@ export function Funnel({ title, rows, selected, onSelect }: { title: string; row
   );
 }
 
-/** Simple column chart: one column per item, value on top, name underneath. */
-export function Columns({ title, bars, selected, onSelect }: { title: string; bars: AmountBar[]; selected?: string; onSelect?: (key: string) => void }) {
-  if (bars.length === 0) return null;
-  const max = Math.max(1, ...bars.map((b) => b.value));
+/** Pie of amount per deal. Each wedge and legend row is clickable; the deal number sits on a light-grey badge. */
+export function Pie({ title, bars, selected, onSelect }: { title: string; bars: AmountBar[]; selected?: string; onSelect?: (key: string) => void }) {
+  const total = bars.reduce((n, b) => n + b.value, 0);
+  if (bars.length === 0 || total <= 0) return null;
+  const R = 46;
+  const point = (a: number) => `${50 + R * Math.cos(a)} ${50 + R * Math.sin(a)}`;
+  const angles = bars.map((_, i) => bars.slice(0, i).reduce((n, x) => n + (x.value / total) * 2 * Math.PI, -Math.PI / 2));
+  const num = (b: AmountBar) => b.label.replace(/^SR Deal /, "");
   return (
     <Card title={title}>
-      <ul className="flex h-40 items-end gap-2">
-        {bars.map((b) => (
-          <li key={b.key} className="flex h-full min-w-0 flex-1">
-            <button
-              type="button"
-              aria-pressed={selected === b.key}
-              title={`${b.label}: ${money(b.value)}`}
-              onClick={() => onSelect?.(b.key)}
-              className={`flex h-full w-full flex-col justify-end rounded text-center hover:bg-slate-50 ${selected === b.key ? "bg-slate-100" : ""}`}
-            >
-              <span className="text-[11px] font-semibold text-slate-800">{money(b.value)}</span>
-              <span className="mx-auto w-3/4 rounded-t bg-sr-sage" style={{ height: `${Math.max(4, (b.value / max) * 100)}%`, maxHeight: "75%" }} />
-              <span className="mt-1 truncate px-0.5 text-[10px] text-slate-500">{b.label.replace(/^SR Deal /, "")}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="flex flex-col items-center gap-3">
+        <svg viewBox="0 0 100 100" className="aspect-square w-40 shrink-0" role="img" aria-label={title}>
+          {bars.map((b, i) => {
+            const sweep = (b.value / total) * 2 * Math.PI;
+            const color = COLORS[i % COLORS.length];
+            const common = {
+              fill: color,
+              stroke: "#fff",
+              strokeWidth: selected === b.key ? 3 : 1,
+              className: onSelect ? "cursor-pointer" : undefined,
+              onClick: () => onSelect?.(b.key),
+            };
+            if (bars.length === 1) return <circle key={b.key} cx="50" cy="50" r={R} {...common} />;
+            const a0 = angles[i];
+            return <path key={b.key} d={`M50 50 L${point(a0)} A${R} ${R} 0 ${sweep > Math.PI ? 1 : 0} 1 ${point(a0 + sweep)} Z`} {...common} />;
+          })}
+        </svg>
+        <ul className="grid w-full min-w-0 grid-cols-2 gap-x-2 text-[11px] text-slate-600">
+          {bars.map((b, i) => (
+            <li key={b.key}>
+              <button
+                type="button"
+                aria-pressed={selected === b.key}
+                title={`${b.label}: ${money(b.value)}`}
+                onClick={() => onSelect?.(b.key)}
+                className={`flex w-full items-center justify-between gap-2 rounded px-1 py-0.5 text-left hover:bg-slate-50 ${selected === b.key ? "bg-slate-100 font-semibold" : ""}`}
+              >
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: COLORS[i % COLORS.length] }} />
+                  <span className="shrink-0 rounded bg-slate-200 px-1.5 text-[10px] font-semibold text-slate-700">{num(b)}</span>
+                </span>
+                <span className="shrink-0 font-medium text-slate-800">{money(b.value)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </Card>
   );
 }
