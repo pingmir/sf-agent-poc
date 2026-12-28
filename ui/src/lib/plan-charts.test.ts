@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountRisks, amountBars, taskProgress } from "./plan-charts";
+import { accountRisks, amountBars, drillHeading, taskProgress } from "./plan-charts";
 import type { ContextRecord } from "./schemas";
 
 const deal = (id: string, account: string, amount: number, closeDate: string, lastActivity?: string, status = "Prospecting"): ContextRecord => ({
@@ -73,5 +73,15 @@ describe("drill-down selections", () => {
     expect(atRiskDeals(recs, "2026-01-10").map((r) => r.id)).toEqual(["b", "a"]);
     expect(atRiskDeals(recs, "2026-01-10", "Beta")).toEqual([]);
     expect(atRiskDeals(recs, "2026-01-10", "Acme").map((r) => r.id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("drillHeading", () => {
+  it("prefixes the originating panel and swaps the dot for a dash", () => {
+    expect(drillHeading("Pipeline View › Deals by stage (funnel)", "Needs Analysis · 7 deals")).toBe("Pipeline View > Needs Analysis - 7 deals");
+    expect(drillHeading("Accounts To Watch Out For › treemap", "Acme · 1 deal at risk")).toBe("Accounts To Watch Out For > Acme - 1 deal at risk");
+  });
+  it("falls back to the title alone", () => {
+    expect(drillHeading(undefined, "SR Deal 1")).toBe("SR Deal 1");
   });
 });
