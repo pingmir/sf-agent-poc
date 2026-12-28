@@ -63,6 +63,7 @@ Symptom if wrong: `error=redirect_uri_mismatch` on the Salesforce login page mea
 - [ ] `python -m scripts.seed_pipeline_data` creates about 600 records (100 Accounts, 200 Contacts, 60 Leads, 150 Opportunities across every stage, 100 Tasks) after you type `yes`. It uses your `sf` CLI login, so records are owned by that user: sign in to the app with the same user, or set `PIPELINE_SCOPE=all`.
 - [ ] About 1 to 1.5 MB of the 5 MB Developer Edition data storage.
 - [ ] `python -m scripts.cleanup_pipeline_data` deletes exactly those records (names starting `SR `, emails at `sr-seed.example.com`) after you type `yes`.
+- [ ] `python -m scripts.reset_pipeline_data --dry-run` shows what it would restore, recreate and delete (read-only). Without the flag and after you type `yes` it puts the seeded pipeline back to its starting stages, amounts and dates, keeping Ids, and removes Quotes, Orders and extra records added while testing. Activated Orders must be deactivated first; records without the `SR ` marker are left alone.
 
 ---
 
