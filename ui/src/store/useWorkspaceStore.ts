@@ -89,7 +89,7 @@ interface WorkspaceState {
   /** Live mode: pin a real record and load a prompt about it (Leads and Briefing pages). */
   analyzeRecord: (r: { id: string; type: string; name: string; detail: string }) => void;
   /** Live mode: pin the top records of a rule-based action and load its prompt. */
-  runLiveAction: (a: { title: string; records: { id: string; type: string; name: string; detail: string }[]; prompt: string }) => void;
+  runLiveAction: (a: { title: string; records: { id: string; type: string; name: string; detail: string }[]; prompt: string; pinCount?: number }) => void;
   selectEntity: (key: EntityKey, announce?: boolean) => void;
   loadDealIntoPrompt: (key: EntityKey, prompt?: string) => void;
   setOrderViewMode: (m: OrderViewMode) => void;
@@ -306,7 +306,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   runLiveAction: (a) => {
-    for (const r of a.records.slice(0, 5)) get().pinRecord(r);
+    const n = a.pinCount ?? 5;
+    for (const r of a.records.slice(0, n)) get().pinRecord(r);
     set({
       prompt: a.prompt,
       playbookLabel: a.title,
@@ -314,7 +315,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       leftView: "home",
       liveNbs: null,
       touched: panelsTouchedBy("run-playbook"),
-      toast: `Loaded "${a.title}" with ${Math.min(5, a.records.length)} pinned records. Click Run AI Agent.`,
+      toast: `Loaded "${a.title}" with ${Math.min(n, a.records.length)} pinned record${Math.min(n, a.records.length) === 1 ? "" : "s"}. Click Run AI Agent.`,
     });
   },
 

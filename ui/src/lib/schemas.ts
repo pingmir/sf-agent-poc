@@ -87,6 +87,8 @@ export interface ContextRecord {
   lastActivity?: string;
   /** Lead Rating. */
   rating?: string;
+  /** Quote: the Opportunity it was generated from. */
+  opportunityId?: string;
 }
 
 /** NDJSON frames streamed by POST /api/v1/agent/reason. */
