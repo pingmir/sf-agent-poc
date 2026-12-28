@@ -1,7 +1,9 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { isDemoMode } from "@/lib/config";
 import { useInit } from "@/lib/hooks";
+import { filterRecords, typeCounts, type RecordSort } from "@/lib/live-data";
 import { SALESFORCE_RECORDS } from "@/lib/mock-data";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { SfLink } from "../ui/SfLink";
@@ -16,11 +18,23 @@ export function SalesforceTab() {
   );
 }
 
+const PAGE = 25;
+
 function LiveRelatedRecords() {
   const q = useInit();
   const pinRecord = useWorkspaceStore((s) => s.pinRecord);
+  const pinned = useWorkspaceStore((s) => s.pinnedRecordIds);
   const created = useWorkspaceStore((s) => s.createdRecords);
-  const fresh = created.filter((c) => !q.data?.records.some((r) => r.id === c.id));
+  const [type, setType] = useState("All");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<RecordSort>("name");
+  const [shown, setShown] = useState(PAGE);
+
+  const all = useMemo(() => q.data?.records ?? [], [q.data]);
+  const fresh = created.filter((c) => !all.some((r) => r.id === c.id));
+  const chips = useMemo(() => typeCounts(all), [all]);
+  const rows = useMemo(() => filterRecords(all, { type, query, sort }), [all, type, query, sort]);
+  const reset = () => setShown(PAGE);
 
   return (
     <section aria-labelledby="related-heading" className="space-y-2">
@@ -28,7 +42,11 @@ function LiveRelatedRecords() {
         <h3 id="related-heading" className="text-xs font-semibold text-slate-900">
           Related Records
         </h3>
-        {q.data && <span className="text-[11px] text-slate-500">{q.data.records.length} from your org</span>}
+        {q.data && (
+          <span className="text-[11px] text-slate-500">
+            {rows.length === all.length ? `${all.length} from your org` : `${rows.length} of ${all.length}`}
+          </span>
+        )}
       </div>
 
       {q.isPending && (
@@ -41,7 +59,7 @@ function LiveRelatedRecords() {
           Sign in with Salesforce to see your records.
         </p>
       )}
-      {q.data && q.data.records.length === 0 && fresh.length === 0 && <p className="text-xs text-slate-500">No records found for your user.</p>}
+      {q.data && all.length === 0 && fresh.length === 0 && <p className="text-xs text-slate-500">No records found for your user.</p>}
 
       {fresh.map((r) => (
         <div key={r.id} className="rounded-lg border border-emerald-300 bg-emerald-50/60 p-2.5">
@@ -53,23 +71,105 @@ function LiveRelatedRecords() {
         </div>
       ))}
 
-      {q.data?.records.map((r) => (
-        <div
-          key={r.id}
-          role="button"
-          tabIndex={0}
-          onClick={() => pinRecord(r)}
-          onKeyDown={(e) => e.key === "Enter" && pinRecord(r)}
-          className="cursor-pointer rounded-lg border border-slate-200 p-2.5 hover:border-sr-sage/60"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{r.type}</span>
-            <SfLink label={`Open ${r.type} ↗`} object={r.type} id={r.id} />
+      {all.length > 0 && (
+        <>
+          <div className="flex gap-1.5">
+            <input
+              type="search"
+              aria-label="Search records"
+              placeholder="Search name, stage, status…"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                reset();
+              }}
+              className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs"
+            />
+            <select
+              aria-label="Sort records"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as RecordSort)}
+              className="rounded-md border border-slate-300 px-1.5 py-1 text-xs"
+            >
+              <option value="name">Name A–Z</option>
+              <option value="amount">Amount high–low</option>
+            </select>
           </div>
-          <div className="text-xs font-medium text-slate-800">{r.name}</div>
-          {r.detail && <div className="text-[11px] text-slate-500">{r.detail}</div>}
-        </div>
-      ))}
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by type">
+            {chips.map((c) => (
+              <button
+                key={c.type}
+                type="button"
+                aria-pressed={type === c.type}
+                onClick={() => {
+                  setType(c.type);
+                  reset();
+                }}
+                className={`rounded-full border px-2 py-0.5 text-[11px] ${
+                  type === c.type ? "border-sr-sage bg-emerald-50 font-semibold text-slate-900" : "border-slate-200 text-slate-600 hover:border-sr-sage/60"
+                }`}
+              >
+                {c.type} {c.count}
+              </button>
+            ))}
+          </div>
+
+          <div className="overflow-hidden rounded-lg border border-slate-200">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-2.5 py-1.5 font-semibold">Name</th>
+                  <th className="px-2.5 py-1.5 text-right font-semibold">Salesforce</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {rows.slice(0, shown).map((r) => {
+                  const isPinned = pinned.includes(r.id);
+                  return (
+                    <tr
+                      key={r.id}
+                      tabIndex={0}
+                      onClick={() => pinRecord(r)}
+                      onKeyDown={(e) => e.key === "Enter" && pinRecord(r)}
+                      className={`cursor-pointer hover:bg-slate-50 ${isPinned ? "bg-emerald-50/60" : ""}`}
+                    >
+                      <td className="px-2.5 py-1.5">
+                        <div className="font-medium text-slate-800">
+                          {r.name}
+                          {isPinned && <span className="ml-1.5 text-[10px] font-semibold text-sr-sage">Pinned</span>}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {type === "All" && <span className="mr-1 font-semibold uppercase">{r.type}</span>}
+                          {r.detail}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-2.5 py-1.5 text-right align-top">
+                        <SfLink label="Open ↗" object={r.type} id={r.id} />
+                      </td>
+                    </tr>
+                  );
+                })}
+                {rows.length === 0 && (
+                  <tr>
+                    <td colSpan={2} className="px-2.5 py-3 text-center text-slate-500">
+                      No records match.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          {rows.length > shown && (
+            <button
+              type="button"
+              onClick={() => setShown((n) => n + PAGE)}
+              className="w-full rounded-md border border-slate-200 py-1 text-[11px] font-medium text-sr-blue hover:bg-slate-50"
+            >
+              Show {Math.min(PAGE, rows.length - shown)} more ({rows.length - shown} left)
+            </button>
+          )}
+        </>
+      )}
     </section>
   );
 }
