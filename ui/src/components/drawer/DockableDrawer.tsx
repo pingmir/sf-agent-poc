@@ -19,13 +19,13 @@ export function DockableDrawer() {
   if (drawerCollapsed) return null;
 
   const placement = drawerDocked
-    ? "relative"
-    : "absolute right-2 top-2 bottom-2 z-30 rounded-xl border shadow-2xl";
+    ? "relative flex-[2] basis-0 min-w-[340px]"
+    : "absolute right-2 top-2 bottom-2 z-30 w-[420px] shrink-0 rounded-xl border shadow-2xl";
 
   return (
     <aside
       aria-label={`${TITLES[railTab]} panel`}
-      className={`flex h-full w-[340px] shrink-0 flex-col border-l border-slate-200/90 bg-white lg:w-[370px] ${placement}`}
+      className={`flex h-full flex-col border-l border-slate-200/90 bg-white ${placement}`}
     >
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2.5">
         <div>

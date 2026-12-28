@@ -177,3 +177,62 @@ export function actionPrompt(a: LiveAction, top = 5): string {
   const names = a.records.slice(0, top).map((r) => r.name).join(", ");
   return `${a.title}: ${a.records.length} record${a.records.length === 1 ? "" : "s"} in my live Salesforce data. ${a.desc} Focus on: ${names}. Recommend the next best step for each.`;
 }
+
+// ---- Pipeline Briefing: grid and chart data over open deals. Pure; the charts only draw these. ----
+export const STAGE_ORDER = ["Prospecting", "Qualification", "Needs Analysis", "Value Proposition", "Id. Decision Makers", "Perception Analysis", "Proposal/Price Quote", "Negotiation/Review"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export interface StageBar { stage: string; amount: number; count: number }
+export function stageTotals(deals: ContextRecord[]): StageBar[] {
+  const m = new Map<string, StageBar>();
+  for (const d of deals) {
+    const stage = d.status ?? "Unknown";
+    const b = m.get(stage) ?? { stage, amount: 0, count: 0 };
+    b.amount += amountOf(d) ?? 0;
+    b.count += 1;
+    m.set(stage, b);
+  }
+  const rank = (s: string) => (STAGE_ORDER.includes(s) ? STAGE_ORDER.indexOf(s) : STAGE_ORDER.length);
+  return [...m.values()].sort((a, b) => rank(a.stage) - rank(b.stage) || a.stage.localeCompare(b.stage));
+}
+
+export interface MonthBar { key: string; label: string; amount: number; count: number }
+/** Open amount by close month; deals already past due get their own "Overdue" bar first. `today` is YYYY-MM-DD. */
+export function closeMonthTotals(deals: ContextRecord[], today: string): MonthBar[] {
+  const m = new Map<string, MonthBar>();
+  for (const d of deals) {
+    if (!d.closeDate) continue;
+    const key = d.closeDate < today ? "overdue" : d.closeDate.slice(0, 7);
+    const label = key === "overdue" ? "Overdue" : `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(2, 4)}`;
+    const b = m.get(key) ?? { key, label, amount: 0, count: 0 };
+    b.amount += amountOf(d) ?? 0;
+    b.count += 1;
+    m.set(key, b);
+  }
+  return [...m.values()].sort((a, b) => (a.key === "overdue" ? -1 : b.key === "overdue" ? 1 : a.key.localeCompare(b.key)));
+}
+
+export const monthKeyOf = (d: ContextRecord, today: string) => (!d.closeDate ? "" : d.closeDate < today ? "overdue" : d.closeDate.slice(0, 7));
+
+export type DealSortKey = "name" | "stage" | "amount" | "close" | "activity";
+export interface DealGridQuery { query: string; sort: DealSortKey; dir: "asc" | "desc"; stage?: string; month?: string }
+
+export function gridDeals(deals: ContextRecord[], q: DealGridQuery, today: string): ContextRecord[] {
+  const s = q.query.trim().toLowerCase();
+  const val = (d: ContextRecord): string | number =>
+    q.sort === "name" ? d.name.toLowerCase() : q.sort === "stage" ? (d.status ?? "") : q.sort === "amount" ? (amountOf(d) ?? -1) : q.sort === "close" ? (d.closeDate ?? "") : (d.lastActivity ?? "");
+  const out = deals.filter(
+    (d) => (!q.stage || d.status === q.stage) && (!q.month || monthKeyOf(d, today) === q.month) && (!s || `${d.name} ${d.status ?? ""}`.toLowerCase().includes(s)),
+  );
+  const sign = q.dir === "asc" ? 1 : -1;
+  return out.sort((a, b) => {
+    const x = val(a), y = val(b);
+    return (x < y ? -1 : x > y ? 1 : 0) * sign || a.name.localeCompare(b.name);
+  });
+}
+
+export function paginate<T>(items: T[], page: number, size: number): { rows: T[]; page: number; pages: number; total: number } {
+  const pages = Math.max(1, Math.ceil(items.length / size));
+  const p = Math.min(Math.max(1, page), pages);
+  return { rows: items.slice((p - 1) * size, p * size), page: p, pages, total: items.length };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderActions, actionPrompt, activeRecord, salesActions, amountOf, analyzePrompt, filterRecords, typeCounts, liveOrderSteps, openDeals, openLeads, orgLabel } from "./live-data";
+import { closeMonthTotals, gridDeals, paginate, stageTotals, orderActions, actionPrompt, activeRecord, salesActions, amountOf, analyzePrompt, filterRecords, typeCounts, liveOrderSteps, openDeals, openLeads, orgLabel } from "./live-data";
 import type { ContextRecord } from "./schemas";
 
 const rec = (id: string, type: string, status?: string): ContextRecord => ({ id, type, name: id, detail: "", status });
@@ -109,6 +109,34 @@ describe("live-data", () => {
       const only = orderActions([opp("o1", "Prospecting")]);
       expect(only.find((a) => a.key === "ready-to-quote")!.records).toHaveLength(1);
       expect(only.filter((a) => a.key !== "ready-to-quote").every((a) => a.records.length === 0)).toBe(true);
+    });
+  });
+
+  describe("briefing grid and charts", () => {
+    const d = (name: string, amount: number, stage: string, closeDate: string, lastActivity?: string): ContextRecord => ({
+      id: name, type: "Opportunity", name, detail: `${amount} • ${stage}`, status: stage, closeDate, lastActivity,
+    });
+    const deals = [d("a", 100, "Negotiation/Review", "2026-02-10"), d("b", 300, "Prospecting", "2026-01-05"), d("c", 200, "Prospecting", "2025-12-01"), d("e", 50, "Weird", "2026-02-20")];
+    const TODAY = "2026-01-02";
+    it("totals by stage in sales order, unknown stages last", () => {
+      expect(stageTotals(deals).map((s) => [s.stage, s.amount, s.count])).toEqual([["Prospecting", 500, 2], ["Negotiation/Review", 100, 1], ["Weird", 50, 1]]);
+    });
+    it("totals by close month with overdue first", () => {
+      expect(closeMonthTotals(deals, TODAY).map((m) => [m.label, m.amount])).toEqual([["Overdue", 200], ["Jan 26", 300], ["Feb 26", 150]]);
+    });
+    it("sorts, searches and filters by stage and month", () => {
+      const names = (q: Partial<Parameters<typeof gridDeals>[1]>) => gridDeals(deals, { query: "", sort: "amount", dir: "desc", ...q }, TODAY).map((r) => r.name);
+      expect(names({})).toEqual(["b", "c", "a", "e"]);
+      expect(names({ sort: "close", dir: "asc" })).toEqual(["c", "b", "a", "e"]);
+      expect(names({ stage: "Prospecting" })).toEqual(["b", "c"]);
+      expect(names({ month: "overdue" })).toEqual(["c"]);
+      expect(names({ query: "negot" })).toEqual(["a"]);
+    });
+    it("paginates and clamps the page", () => {
+      const items = [1, 2, 3, 4, 5];
+      expect(paginate(items, 2, 2)).toEqual({ rows: [3, 4], page: 2, pages: 3, total: 5 });
+      expect(paginate(items, 99, 2).rows).toEqual([5]);
+      expect(paginate([], 1, 10)).toEqual({ rows: [], page: 1, pages: 1, total: 0 });
     });
   });
 });

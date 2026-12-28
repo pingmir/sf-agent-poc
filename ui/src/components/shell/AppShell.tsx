@@ -25,8 +25,8 @@ export function AppShell() {
   const signedOut = init.error instanceof ApiError && init.error.status === 401;
 
   return (
-    <div className="flex h-screen justify-center bg-slate-200">
-      <div className="relative flex h-full w-full max-w-[1400px] flex-col overflow-hidden bg-sr-canvas shadow-xl">
+    <div className="flex h-screen bg-slate-200">
+      <div className="relative flex h-full w-full flex-col overflow-hidden bg-sr-canvas shadow-xl">
         <TopHeader activePlaybook={playbookLabel} userName={init.data?.user.name ?? (isDemoMode ? CURRENT_USER : "Salesforce user")} signedOut={signedOut} orgBadge={isDemoMode ? undefined : orgLabel(init.data?.instanceUrl)} />
         {isDemoMode && (
           <div className="bg-amber-100 px-4 py-1 text-center text-[11px] text-amber-900">
@@ -34,8 +34,8 @@ export function AppShell() {
           </div>
         )}
         <div className="relative flex min-h-0 flex-1">
-          <main className="min-w-0 flex-1 overflow-y-auto p-4">
-            <div className="mx-auto w-full max-w-4xl space-y-4">
+          <main className="min-w-0 flex-[3] basis-0 overflow-y-auto p-4">
+            <div className="w-full space-y-4">
               {leftView === "home" && (
                 <>
                   <PromptCard />
