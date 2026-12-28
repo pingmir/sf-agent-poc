@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { isDemoMode } from "@/lib/config";
 import { useInit } from "@/lib/hooks";
-import { filterRecords, typeCounts, type RecordSort } from "@/lib/live-data";
+import { filterRecords, paginate, typeCounts, type RecordSort } from "@/lib/live-data";
 import { SALESFORCE_RECORDS } from "@/lib/mock-data";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { SfLink } from "../ui/SfLink";
@@ -13,12 +13,30 @@ export function SalesforceTab() {
   return (
     <div className="space-y-5">
       {isDemoMode ? <DemoRelatedRecords /> : <LiveRelatedRecords />}
-      <QuickCreateRecord />
+      <details className="group rounded-xl border border-slate-200">
+        <summary className="cursor-pointer select-none px-3 py-2 text-xs font-semibold text-slate-900">Quick Create a record</summary>
+        <div className="p-2">
+          <QuickCreateRecord />
+        </div>
+      </details>
     </div>
   );
 }
 
-const PAGE = 25;
+const ROW_PX = 44; // two-line row
+const CHROME_PX = 430; // headers, search, chips, table head, pager, Quick Create bar
+
+/** Rows that fit the viewport so the tab never scrolls; recomputed on resize. */
+function useRowsPerPage(): number {
+  const [n, setN] = useState(10);
+  useEffect(() => {
+    const fit = () => setN(Math.min(30, Math.max(5, Math.floor((window.innerHeight - CHROME_PX) / ROW_PX))));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  return n;
+}
 
 function LiveRelatedRecords() {
   const q = useInit();
@@ -28,13 +46,15 @@ function LiveRelatedRecords() {
   const [type, setType] = useState("All");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<RecordSort>("name");
-  const [shown, setShown] = useState(PAGE);
+  const [page, setPage] = useState(1);
+  const size = useRowsPerPage();
 
   const all = useMemo(() => q.data?.records ?? [], [q.data]);
   const fresh = created.filter((c) => !all.some((r) => r.id === c.id));
   const chips = useMemo(() => typeCounts(all), [all]);
   const rows = useMemo(() => filterRecords(all, { type, query, sort }), [all, type, query, sort]);
-  const reset = () => setShown(PAGE);
+  const reset = () => setPage(1);
+  const view = paginate(rows, page, size);
 
   return (
     <section aria-labelledby="related-heading" className="space-y-2">
@@ -123,7 +143,7 @@ function LiveRelatedRecords() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {rows.slice(0, shown).map((r) => {
+                {view.rows.map((r) => {
                   const isPinned = pinned.includes(r.id);
                   return (
                     <tr
@@ -159,14 +179,18 @@ function LiveRelatedRecords() {
               </tbody>
             </table>
           </div>
-          {rows.length > shown && (
-            <button
-              type="button"
-              onClick={() => setShown((n) => n + PAGE)}
-              className="w-full rounded-md border border-slate-200 py-1 text-[11px] font-medium text-sr-blue hover:bg-slate-50"
-            >
-              Show {Math.min(PAGE, rows.length - shown)} more ({rows.length - shown} left)
-            </button>
+          {rows.length > 0 && (
+            <div className="flex items-center justify-between text-[11px] text-slate-600">
+              <button type="button" disabled={view.page <= 1} onClick={() => setPage(view.page - 1)} className="rounded-md border border-slate-200 px-2.5 py-1 font-medium text-sr-blue enabled:hover:bg-slate-50 disabled:opacity-40">
+                ← Prev
+              </button>
+              <span>
+                Page {view.page} of {view.pages} · {view.total} records
+              </span>
+              <button type="button" disabled={view.page >= view.pages} onClick={() => setPage(view.page + 1)} className="rounded-md border border-slate-200 px-2.5 py-1 font-medium text-sr-blue enabled:hover:bg-slate-50 disabled:opacity-40">
+                Next →
+              </button>
+            </div>
           )}
         </>
       )}
