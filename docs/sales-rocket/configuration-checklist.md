@@ -58,6 +58,12 @@ Symptom if wrong: `error=redirect_uri_mismatch` on the Salesforce login page mea
 - [ ] Without the Apex class, order steps answer "The Sales Rocket Apex service is not deployed in this org." and nothing changes.
 - [ ] Order steps run on a **pinned** Opportunity (Generate Quote) or Quote (other steps): click it in Related Records first.
 
+### 1.5 Demo pipeline data (optional, you run it)
+- [ ] `python -m scripts.seed_pipeline_data --dry-run` shows the plan without connecting.
+- [ ] `python -m scripts.seed_pipeline_data` creates about 600 records (100 Accounts, 200 Contacts, 60 Leads, 150 Opportunities across every stage, 100 Tasks) after you type `yes`. It uses your `sf` CLI login, so records are owned by that user: sign in to the app with the same user, or set `PIPELINE_SCOPE=all`.
+- [ ] About 1 to 1.5 MB of the 5 MB Developer Edition data storage.
+- [ ] `python -m scripts.cleanup_pipeline_data` deletes exactly those records (names starting `SR `, emails at `sr-seed.example.com`) after you type `yes`.
+
 ---
 
 ## 2. Google Gemini (Google AI Studio)
