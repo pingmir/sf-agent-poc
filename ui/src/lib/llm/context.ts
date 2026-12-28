@@ -90,6 +90,7 @@ export function initRecords(ctx: InitContext): ContextRecord[] {
       ...(typeof r.LastActivityDate === "string" ? { lastActivity: r.LastActivityDate } : {}),
       ...(typeof r.Rating === "string" ? { rating: r.Rating } : {}),
       ...(typeof r.OpportunityId === "string" ? { opportunityId: r.OpportunityId } : {}),
+      ...(typeof r.AccountName === "string" ? { accountName: r.AccountName } : {}),
     });
   const accounts = new Map<string, ContextRecord>();
   for (const o of ctx.opportunities) {
