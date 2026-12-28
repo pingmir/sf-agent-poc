@@ -236,3 +236,11 @@ export function paginate<T>(items: T[], page: number, size: number): { rows: T[]
   const p = Math.min(Math.max(1, page), pages);
   return { rows: items.slice((p - 1) * size, p * size), page: p, pages, total: items.length };
 }
+
+/** Remove one record's name from a generated prompt: list items ("A, B, C"), quoted names with their (detail), or the bare name. */
+export function removeNameFromPrompt(prompt: string, name: string): string {
+  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const patterns = [new RegExp(`, ${esc}(?=[,.\\s]|$)`), new RegExp(`${esc}, `), new RegExp(`"${esc}"(?: \\([^)]*\\))?`), new RegExp(esc)];
+  const hit = patterns.find((p) => p.test(prompt));
+  return (hit ? prompt.replace(hit, "") : prompt).replace(/ {2,}/g, " ").replace(/ ([.,])/g, "$1").trim();
+}

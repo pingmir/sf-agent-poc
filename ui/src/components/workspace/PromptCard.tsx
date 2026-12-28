@@ -39,6 +39,13 @@ export function PromptCard() {
             </button>
           </li>
         ))}
+        {Object.keys(s.pinnedChips).length > 0 && (
+          <li>
+            <button type="button" onClick={s.clearPins} className="rounded-full border border-slate-400/60 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-white">
+              Clear all pins
+            </button>
+          </li>
+        )}
         {s.attachedFiles.map((f) => (
           <li key={f.name} className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] text-slate-700 shadow-xs">
             <FileText className="h-3 w-3 text-slate-500" aria-hidden />
