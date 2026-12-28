@@ -80,7 +80,7 @@ export async function handleReason(req: Request, deps: Deps): Promise<Response> 
   return ndjson(
     (async function* () {
       yield { type: "context", records } as ReasonFrame;
-      for await (const item of streamNextBestStep(model, { prompt: body.prompt, context: { records } })) {
+      for await (const item of streamNextBestStep(model, { prompt: body.prompt, context: { records } }, deps.fallbackModel?.() ?? null)) {
         if ("partial" in item) yield { type: "partial", object: item.partial } as ReasonFrame;
         else yield { type: "done", object: item.final } as ReasonFrame;
       }

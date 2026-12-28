@@ -14,6 +14,10 @@ const schema = z.object({
   /** `owner` (default): only records you own. `all`: every record your Salesforce user can read (demo orgs). */
   PIPELINE_SCOPE: z.enum(["owner", "all"]).optional(),
   GEMINI_MODEL: z.string().min(1).optional(),
+  /** Tried once when the main model returns 503 or 429. */
+  GEMINI_FALLBACK_MODEL: z.string().min(1).optional(),
+  /** Gemini call timeout in ms (1000 to 55000, default 20000). */
+  LLM_TIMEOUT_MS: z.string().regex(/^\d+$/).optional(),
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
 });
