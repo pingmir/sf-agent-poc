@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { handleFiles } from "./files";
 import { handleInit } from "./init";
+import { handlePlan } from "./plan";
 import { handleReason } from "./reason";
 import { handleSearch } from "./search";
 import { CREDS, NBS, PLAN, jsonModel, makeDeps, ndjson, post } from "./helpers";
@@ -27,7 +28,7 @@ describe("init", () => {
     const res = await handleInit(new Request("http://localhost/x"), makeDeps({ getCreds: async () => null }));
     expect(res.status).toBe(401);
   });
-  it("runs one Composite Batch and returns an AI plan", async () => {
+  it("runs one Composite Batch, returns counts and records, and defers the AI plan", async () => {
     const fetchImpl = vi.fn(async () =>
       sfJson({
         results: [
@@ -40,33 +41,18 @@ describe("init", () => {
         ],
       }),
     );
-    const planWithIds = { ...PLAN, priorities: [{ title: "Acme quote", detail: "d", recordId: "006gK00001ACME01AA" }, { title: "Ghost", detail: "d", recordId: "006gK00001FAKE01AA" }] };
-    const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never, model: () => jsonModel(planWithIds) }));
+    const model = vi.fn(() => jsonModel(PLAN));
+    const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never, model }));
     const body = await res.json();
     expect(res.status).toBe(200);
     expect(body.counts.opportunities).toBe(1);
     expect(body.atStake).toBe(75000);
     expect(body.instanceUrl).toBe("https://acme.my.salesforce.com");
     expect(body.records).toEqual([{ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "75000 • Closed Won" }]);
-    expect(body.plan.focus).toBe(PLAN.focus);
-    expect(body.plan.priorities.map((p: { recordId?: string }) => p.recordId)).toEqual(["006gK00001ACME01AA", undefined]);
+    expect(body.plan).toBeNull();
+    expect(body.planPending).toBe(true);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(JSON.parse(((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body) as string).batchRequests).toHaveLength(6);
-  });
-  it("redacts clock times from the model output instead of discarding the plan", async () => {
-    const fetchImpl = vi.fn(async () => sfJson({ results: Array(6).fill({ statusCode: 200, result: { records: [] } }) }));
-    const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never, model: () => jsonModel({ ...PLAN, focus: "Call Acme at 3:30 pm" }) }));
-    const body = await res.json();
-    expect(body.plan.focus).toBe("Call Acme at soon");
-    expect(body.planError).toBeUndefined();
-  });
-  it("degrades to counts when the model output lacks required content", async () => {
-    const fetchImpl = vi.fn(async () => sfJson({ results: Array(6).fill({ statusCode: 200, result: { records: [] } }) }));
-    const bad = { ...PLAN, focus: "  " };
-    const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never, model: () => jsonModel(bad) }));
-    const body = await res.json();
-    expect(body.plan).toBeNull();
-    expect(body.planError).toBeTruthy();
   });
   it("names failed Salesforce queries instead of showing silent zeros", async () => {
     const bad = { statusCode: 400, result: [{ errorCode: "MALFORMED_QUERY", message: "x" }] };
@@ -77,14 +63,14 @@ describe("init", () => {
     expect(body.plan).toBeNull();
     expect(body.planError).toContain("opportunities MALFORMED_QUERY");
   });
-  it("treats Quote INVALID_TYPE as optional and still builds the plan", async () => {
+  it("treats Quote INVALID_TYPE as optional: no error, plan still pending", async () => {
     const ok = { statusCode: 200, result: { records: [] } };
     const noQuotes = { statusCode: 400, result: [{ errorCode: "INVALID_TYPE", message: "sObject type 'Quote' is not supported" }] };
     const fetchImpl = vi.fn(async () => sfJson({ results: [ok, ok, ok, noQuotes, ok, ok] }));
     const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never, model: () => jsonModel(PLAN) }));
     const body = await res.json();
     expect(body.planError).toBeUndefined();
-    expect(body.plan.focus).toBe(PLAN.focus);
+    expect(body.planPending).toBe(true);
     expect(body.counts.quotes).toBe(0);
   });
   it("maps an expired Salesforce session to 401", async () => {
@@ -92,6 +78,50 @@ describe("init", () => {
     const res = await handleInit(new Request("http://localhost/x"), makeDeps({ fetchImpl: fetchImpl as never }));
     expect(res.status).toBe(401);
     expect((await res.json()).error.code).toBe("SESSION_EXPIRED");
+  });
+});
+
+describe("plan", () => {
+  const ok = { statusCode: 200, result: { records: [] } };
+  const batch = (first: unknown = ok) =>
+    vi.fn(async () => sfJson({ results: [first, ok, ok, ok, ok, ok] }));
+  const get = (deps: ReturnType<typeof makeDeps>) => handlePlan(new Request("http://localhost/api/v1/workspace/plan"), deps);
+
+  it("serves the fixture plan in Demo Mode", async () => {
+    const body = await (await get(makeDeps({ isDemo: true }))).json();
+    expect(body.plan.focus).toBeTruthy();
+  });
+  it("generates the plan, grounds Ids, and reuses init's Salesforce read", async () => {
+    const opp = { statusCode: 200, result: { records: [{ Id: "006gK00001ACME01AA", Name: "Acme", Amount: 75000, StageName: "Closed Won" }] } };
+    const fetchImpl = batch(opp);
+    const planWithIds = { ...PLAN, priorities: [{ title: "Acme quote", detail: "d", recordId: "006gK00001ACME01AA" }, { title: "Ghost", detail: "d", recordId: "006gK00001FAKE01AA" }] };
+    const deps = makeDeps({ fetchImpl: fetchImpl as never, model: () => jsonModel(planWithIds) });
+    await handleInit(new Request("http://localhost/x"), deps);
+    const body = await (await get(deps)).json();
+    expect(body.plan.focus).toBe(PLAN.focus);
+    expect(body.plan.priorities.map((p: { recordId?: string }) => p.recordId)).toEqual(["006gK00001ACME01AA", undefined]);
+    expect(fetchImpl).toHaveBeenCalledTimes(1); // init read once; the plan used the cached read
+  });
+  it("redacts clock times instead of discarding the plan", async () => {
+    const deps = makeDeps({ fetchImpl: batch() as never, model: () => jsonModel({ ...PLAN, focus: "Call Acme at 3:30 pm" }) });
+    const body = await (await get(deps)).json();
+    expect(body.plan.focus).toBe("Call Acme at soon");
+  });
+  it("answers 200 with planError when the model output lacks required content", async () => {
+    const deps = makeDeps({ fetchImpl: batch() as never, model: () => jsonModel({ ...PLAN, focus: "  " }) });
+    const res = await get(deps);
+    expect(res.status).toBe(200);
+    expect((await res.json()).planError).toBeTruthy();
+  });
+  it("names failed Salesforce queries and skips the model", async () => {
+    const model = vi.fn(() => jsonModel(PLAN));
+    const bad = { statusCode: 400, result: [{ errorCode: "MALFORMED_QUERY" }] };
+    const body = await (await get(makeDeps({ fetchImpl: batch(bad) as never, model }))).json();
+    expect(body.planError).toContain("opportunities MALFORMED_QUERY");
+  });
+  it("needs a session and a configured model", async () => {
+    expect((await get(makeDeps({ getCreds: async () => null }))).status).toBe(401);
+    expect((await (await get(makeDeps())).json()).planError).toMatch(/not configured/);
   });
 });
 

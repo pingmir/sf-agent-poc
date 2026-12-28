@@ -20,4 +20,13 @@ describe("diagnoseLlmError", () => {
   it("handles non-errors", () => {
     expect(diagnoseLlmError(undefined).hint).toBe("The AI call failed.");
   });
+  it("unwraps AI_RetryError to the real cause", () => {
+    const r = diagnoseLlmError({ name: "AI_RetryError", message: "Failed after 2 attempts", lastError: { name: "AI_APICallError", statusCode: 429, message: "quota" } });
+    expect(r.hint).toMatch(/quota/i);
+    expect(r.log).toContain("status=429");
+    expect(r.log).toContain("after retries");
+  });
+  it("reports a timeout", () => {
+    expect(diagnoseLlmError({ name: "TimeoutError" }).hint).toMatch(/too long/);
+  });
 });

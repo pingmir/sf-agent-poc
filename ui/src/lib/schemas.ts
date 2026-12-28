@@ -92,6 +92,8 @@ export interface InitResponse {
   demo: boolean;
   user: { name: string };
   plan: Plan | null;
+  /** Live mode: the plan is still to be fetched from /api/v1/workspace/plan. */
+  planPending?: boolean;
   planError?: string;
   counts: { opportunities: number; leads: number; tasks: number; quotes: number; orders: number };
   /** Sum of open Opportunity Amount, computed in code (not by the model). */
