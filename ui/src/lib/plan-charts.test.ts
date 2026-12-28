@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountRisks, amountBars, drillHeading, taskProgress } from "./plan-charts";
+import { accountRisks, amountBars, drillHeading, drillParts, taskProgress } from "./plan-charts";
 import type { ContextRecord } from "./schemas";
 
 const deal = (id: string, account: string, amount: number, closeDate: string, lastActivity?: string, status = "Prospecting"): ContextRecord => ({
@@ -83,5 +83,12 @@ describe("drillHeading", () => {
   });
   it("falls back to the title alone", () => {
     expect(drillHeading(undefined, "SR Deal 1")).toBe("SR Deal 1");
+  });
+});
+
+describe("drillParts", () => {
+  it("splits the originating panel from the title", () => {
+    expect(drillParts("Accounts To Watch Out For › treemap", "SR Helix Foods · 2 deals at risk")).toEqual({ from: "Accounts To Watch Out For", name: "SR Helix Foods - 2 deals at risk" });
+    expect(drillParts(undefined, "SR Deal 1")).toEqual({ from: undefined, name: "SR Deal 1" });
   });
 });

@@ -114,7 +114,7 @@ export function Pie({ title, bars, selected, onSelect }: { title: string; bars: 
             return <path key={b.key} d={`M50 50 L${point(a0)} A${R} ${R} 0 ${sweep > Math.PI ? 1 : 0} 1 ${point(a0 + sweep)} Z`} {...common} />;
           })}
         </svg>
-        <ul className="grid w-full min-w-0 grid-cols-2 gap-x-2 text-[11px] text-slate-600">
+        <ul className="grid w-full min-w-0 grid-cols-1 gap-y-0.5 text-[11px] text-slate-600">
           {bars.map((b, i) => (
             <li key={b.key}>
               <button

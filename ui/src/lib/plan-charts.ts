@@ -113,9 +113,13 @@ export function atRiskDeals(records: ContextRecord[], today: string, account?: s
     .sort((a, b) => (amountOf(b) ?? 0) - (amountOf(a) ?? 0) || a.name.localeCompare(b.name));
 }
 
-/** Data-panel heading: "<panel it came from> > <title>", with the title's "·" shown as "-" (e.g. "Pipeline View > Needs Analysis - 7 deals"). */
+/** Data-panel heading parts: the panel the click came from, and the title with "·" shown as "-". */
+export function drillParts(source: string | undefined, title: string): { from?: string; name: string } {
+  return { from: source?.split("›")[0]?.trim() || undefined, name: title.replace(/\s·\s/g, " - ") };
+}
+
+/** Data-panel heading as text: "<panel> > <title>" (e.g. "Pipeline View > Needs Analysis - 7 deals"). */
 export function drillHeading(source: string | undefined, title: string): string {
-  const from = source?.split("›")[0]?.trim();
-  const name = title.replace(/\s·\s/g, " - ");
+  const { from, name } = drillParts(source, title);
   return from ? `${from} > ${name}` : name;
 }
