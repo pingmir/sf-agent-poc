@@ -98,7 +98,7 @@ export function Pie({ title, bars, selected, onSelect }: { title: string; bars: 
   return (
     <Card title={title}>
       <div className="flex flex-col items-start gap-3">
-        <svg viewBox="0 0 100 100" className="aspect-square w-32 shrink-0" role="img" aria-label={title}>
+        <svg viewBox="0 0 100 100" className="aspect-square w-full max-w-[18rem] shrink-0 self-center" role="img" aria-label={title}>
           {bars.map((b, i) => {
             const sweep = (b.value / total) * 2 * Math.PI;
             const color = COLORS[i % COLORS.length];
@@ -114,7 +114,7 @@ export function Pie({ title, bars, selected, onSelect }: { title: string; bars: 
             return <path key={b.key} d={`M50 50 L${point(a0)} A${R} ${R} 0 ${sweep > Math.PI ? 1 : 0} 1 ${point(a0 + sweep)} Z`} {...common} />;
           })}
         </svg>
-        <ul className="grid w-full min-w-0 grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-2 gap-y-0.5 text-[11px] text-slate-600">
+        <ul className="grid w-full min-w-0 grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-2 gap-y-1 text-[13px] text-slate-600">
           {bars.map((b, i) => (
             <li key={b.key}>
               <button
@@ -126,8 +126,8 @@ export function Pie({ title, bars, selected, onSelect }: { title: string; bars: 
               >
                 <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: COLORS[i % COLORS.length] }} />
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                  <span className="min-w-0 truncate rounded bg-slate-200 px-1.5 text-[10px] font-semibold text-slate-700">{num(b)}</span>
-                  <span className="shrink-0 font-medium text-slate-800">{money(b.value)}</span>
+                  <span className="min-w-0 truncate rounded bg-slate-200 px-1.5 text-xs font-semibold text-slate-700">{num(b)}</span>
+                  <span className="shrink-0 text-sm font-semibold text-slate-800">{money(b.value)}</span>
                 </span>
               </button>
             </li>
@@ -166,16 +166,16 @@ export function Treemap({ title, blocks, selected, onSelect }: { title: string; 
     <Card title={title}>
       <ul className="flex flex-wrap gap-1">
         {blocks.map((b) => (
-          <li key={b.name} className="flex" style={{ flex: `${Math.max(1, Math.round(b.share * 100))} 1 ${Math.max(4.5, b.share * 14)}rem` }}>
+          <li key={b.name} className="flex" style={{ flex: `${Math.max(1, Math.round(b.share * 100))} 1 ${Math.max(6.5, b.share * 16)}rem` }}>
             <button
               type="button"
               aria-pressed={selected === b.name}
               onClick={() => onSelect?.(b.name)}
               title={`${b.name}: ${money(b.atRisk)} at risk`}
-              className={`flex h-[4.5rem] min-w-[4.5rem] flex-1 flex-col justify-between rounded p-1.5 text-left text-[10px] text-white ${b.tone === "overdue" ? "bg-red-500" : "bg-amber-500"} ${selected === b.name ? "ring-2 ring-slate-900/70" : ""}`}
+              className={`flex h-24 min-w-[4.5rem] flex-1 flex-col justify-between rounded p-2 text-left text-xs text-white ${b.tone === "overdue" ? "bg-red-500" : "bg-amber-500"} ${selected === b.name ? "ring-2 ring-slate-900/70" : ""}`}
             >
-              <span className="w-full truncate font-medium">{b.name}</span>
-              <span className="font-semibold">{money(b.atRisk)}</span>
+              <span className="w-full truncate text-sm font-semibold">{b.name}</span>
+              <span className="text-base font-bold">{money(b.atRisk)}</span>
             </button>
           </li>
         ))}
