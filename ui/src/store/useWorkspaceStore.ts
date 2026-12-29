@@ -2,12 +2,11 @@
 
 import { create } from "zustand";
 import { isDemoMode } from "@/lib/config";
-import { describeTouched, logActivity, useActivityLog } from "@/lib/activity";
+import { logActivity, useActivityLog } from "@/lib/activity";
 import { analyzePrompt, pinsPrompt, removeNameFromPrompt } from "@/lib/live-data";
 import { createRecord } from "@/lib/create-record";
 import { validateAttachment, type FileLike } from "@/lib/file-validator";
 import { CRM_LOOKUP_DATA, ORDER_ENTITIES, ORDER_PLAYBOOKS, PLAYBOOKS, SF_OBJECT_STORE } from "@/lib/mock-data";
-import { panelsTouchedBy, type Panel } from "@/lib/focus";
 import { applyOrderAction } from "@/lib/order-flow";
 import { isSfId } from "@/lib/salesforce/guards";
 import type { ContextRecord, NextBestStep, ReasonFrame } from "@/lib/schemas";
@@ -67,7 +66,6 @@ interface WorkspaceState {
   /** Live mode: the streamed recommendation (null until Run AI Agent). Demo Mode uses `entities`. */
   liveNbs: Partial<NextBestStep> | null;
   /** Panels changed by the last click; the rest are tagged as not updated. */
-  touched: Panel[];
   // order management
   entities: Record<EntityKey, OrderEntity>;
   activeEntityKey: EntityKey;
@@ -160,7 +158,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   reasoning: false,
   nbsFresh: true,
   liveNbs: null,
-  touched: [],
   entities: cloneEntities(),
   activeEntityKey: "acme",
   orderViewMode: "command",
@@ -197,7 +194,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       reasoning: false,
       nbsFresh: true,
       liveNbs: null,
-      touched: [],
       entities: cloneEntities(),
       activeEntityKey: "acme",
       orderViewMode: "command",
@@ -229,19 +225,19 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   setPrompt: (prompt) => set({ prompt }),
   setIncludeSfData: (includeSfData) => set({ includeSfData }),
   removeChip: (chip) => {
-    logActivity("click", `You removed the pin "${chip}"`, get().pinnedChips[chip] ? "its text was taken out of the prompt; the earlier answer was cleared" : "");
+    logActivity("click", `You removed the pin "${chip}"`);
     set((s) => {
       const id = s.pinnedChips[chip];
       const rest = Object.fromEntries(Object.entries(s.pinnedChips).filter(([c]) => c !== chip));
       const base = { chips: s.chips.filter((c) => c !== chip), pinnedChips: rest, pinnedRecordIds: id ? s.pinnedRecordIds.filter((x) => x !== id) : s.pinnedRecordIds };
       if (!id) return base; // not a record pin
       // A record pin: take its name out of the prompt; with no pins left, the prompt and its answer go too.
-      if (Object.keys(rest).length === 0) return { ...base, prompt: "", liveNbs: null, touched: panelsTouchedBy("pin-record") };
-      return { ...base, prompt: removeNameFromPrompt(s.prompt, chip.replace(/^[^:]+: /, "")), liveNbs: null, touched: panelsTouchedBy("pin-record") };
+      if (Object.keys(rest).length === 0) return { ...base, prompt: "", liveNbs: null };
+      return { ...base, prompt: removeNameFromPrompt(s.prompt, chip.replace(/^[^:]+: /, "")), liveNbs: null };
     });
   },
   openDrill: (key, title, records, source) => {
-    logActivity("click", `You clicked ${title} in ${source}`, `data panel opened with ${records.length} record${records.length === 1 ? "" : "s"}; the other panels stay open`);
+    logActivity("click", `You clicked ${title} in ${source}`);
     // Every chart click that can feed the LLM also loads its records as pins and a matching prompt, replacing earlier ones.
     if (records.length > 0) {
       set({ chips: [], pinnedRecordIds: [], pinnedChips: {} });
@@ -251,22 +247,21 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         prompt: records.length === 1 ? analyzePrompt(records[0]) : `${title}: ${records.length} records in my live Salesforce data. Focus on: ${names}. Recommend the next best step for each.`,
         leftView: "home",
         liveNbs: null,
-        touched: panelsTouchedBy("run-playbook"),
       });
     }
     // Focus moves to the data panel; no other panel is collapsed.
     set({ drill: { key, title, records, source }, activePanel: "drill" });
   },
   closeDrill: (restore = true) => {
-    if (get().drill) logActivity("panel", restore ? "data panel closed; the left panels were restored" : "data panel closed");
+    if (get().drill) logActivity("panel", "data panel closed");
     set((s) => ({ drill: null, panelSnapshot: null, leftPanels: restore && s.panelSnapshot ? s.panelSnapshot : s.leftPanels }));
   },
   togglePanel: (id) => set((s) => ({ leftPanels: { ...s.leftPanels, [id]: !s.leftPanels[id] }, activePanel: id })),
   setActivePanel: (id) => set({ activePanel: id }),
   toggleDrillDock: () => set((s) => ({ drillDocked: !s.drillDocked })),
   clearPins: () => {
-    logActivity("click", "You cleared all pins", "the prompt and the Next Best Step answer were cleared");
-    set({ chips: [], pinnedChips: {}, pinnedRecordIds: [], prompt: "", liveNbs: null, touched: panelsTouchedBy("pin-record"), toast: "Cleared all pins and the prompt." });
+    logActivity("click", "You cleared all pins");
+    set({ chips: [], pinnedChips: {}, pinnedRecordIds: [], prompt: "", liveNbs: null, toast: "Cleared all pins and the prompt." });
   },
   openAttachModal: () => set({ attachModalOpen: true }),
   closeAttachModal: () => set({ attachModalOpen: false }),
@@ -299,7 +294,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       // Live: a playbook only fills the prompt. The answer comes from Run AI Agent on real data.
       const lp = (kind === "sales" ? PLAYBOOKS : ORDER_PLAYBOOKS).find((p) => p.id === id);
       if (!lp) return;
-      logActivity("click", `You clicked playbook "${lp.title}"`, "prompt loaded, no records pinned", describeTouched(panelsTouchedBy("run-playbook")));
+      logActivity("click", `You clicked playbook "${lp.title}"`);
       set({
         activePlaybookId: kind === "sales" ? id : null,
         activeOrderPlaybookId: kind === "order" ? id : null,
@@ -310,7 +305,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         playbookLabel: lp.playbookLabel,
         leftView: "home",
         liveNbs: null,
-        touched: panelsTouchedBy("run-playbook"),
         toast: `Loaded "${lp.title}" into the prompt. Click Run AI Agent.`,
       });
       return;
@@ -344,7 +338,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       activeEntityKey: entity.key,
       showOrderStatus: next.workflow.submitOrder === "done",
       pinnedRecordIds: [],
-      touched: panelsTouchedBy("run-playbook"),
       nbsSource: `${kind === "sales" ? "Sales Action" : "Order Action"}: ${pb.playbookLabel} • ${entity.accountName}`,
       toast: `Ran "${pb.title}" — updated Next Best Step & Order Management.`,
     }));
@@ -359,7 +352,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     answeringLogged = false;
     const n = get().pinnedRecordIds.length;
     logActivity("ai", `Run AI Agent: sending your prompt with ${n} pinned record${n === 1 ? "" : "s"} to Gemini${get().includeSfData ? " plus related Salesforce data (field-minimised)" : " (Salesforce data off)"}`);
-    set({ liveNbs: null, reasoning: true, nbsFresh: false, nbsSource: null, touched: panelsTouchedBy("run-agent") });
+    set({ liveNbs: null, reasoning: true, nbsFresh: false, nbsSource: null });
   },
 
   applyFrame: (f) => {
@@ -382,13 +375,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
     if (f.type === "done") {
       const secs = runStartedAt ? ` in ${((Date.now() - runStartedAt) / 1000).toFixed(1)} s` : "";
-      const offered = [o.emailDesc && "Draft Email", o.callDesc && "Schedule Call", o.taskDesc && "Assign Task"].filter(Boolean).join(", ");
       logActivity("ai", `AI done${secs}`);
-      if (o.nbsHeadline) logActivity("suggest", `Next Best Step: ${o.nbsHeadline}`);
-      if (o.nbsRationale) logActivity("suggest", `why: ${o.nbsRationale.replace(/^Why:\s*/i, "")}`);
-      if (o.confidence || o.priority || o.impact) logActivity("suggest", `confidence ${o.confidence ?? "n/a"}, priority ${o.priority ?? "n/a"}, est. impact ${o.impact ?? "n/a"}`);
-      if (offered) logActivity("suggest", `actions offered: ${offered}`);
-      logActivity("panel", describeTouched(panelsTouchedBy("run-agent")));
     }
     if (!isDemoMode) {
       set((st) => ({
@@ -427,27 +414,25 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   pinRecord: (r) => {
     const chip = `${r.type}: ${r.name}`;
-    logActivity("panel", `pinned ${chip}`);
     set((s) => ({
       chips: s.chips.includes(chip) ? s.chips : [...s.chips, chip],
       pinnedRecordIds: isSfId(r.id) && !s.pinnedRecordIds.includes(r.id) ? [...s.pinnedRecordIds, r.id].slice(-10) : s.pinnedRecordIds,
       pinnedChips: isSfId(r.id) ? { ...s.pinnedChips, [chip]: r.id } : s.pinnedChips,
       attachModalOpen: false,
-      touched: panelsTouchedBy("pin-record"),
       toast: `Pinned ${chip}.`,
     }));
   },
 
   analyzeRecord: (r) => {
     // Adds to the pins (multi-select). Whole-set actions (Sales/Order Actions, chart clicks) are the ones that replace them.
-    logActivity("click", `You added ${r.type} "${r.name}" to the prompt context`, "pinned; prompt updated", describeTouched(panelsTouchedBy("select-deal")));
+    logActivity("click", `You added ${r.type} "${r.name}" to the prompt context`);
     get().pinRecord(r);
     const names = get().chips.map((c) => c.replace(/^[^:]+: /, ""));
-    set({ prompt: names.length > 1 ? pinsPrompt(names) : analyzePrompt(r), leftView: "home", liveNbs: null, touched: panelsTouchedBy("select-deal") });
+    set({ prompt: names.length > 1 ? pinsPrompt(names) : analyzePrompt(r), leftView: "home", liveNbs: null });
   },
 
   runLiveAction: (a) => {
-    logActivity("click", `You clicked "${a.title}" (${a.records.length} record${a.records.length === 1 ? "" : "s"})`, "earlier pins were replaced; prompt loaded", describeTouched(panelsTouchedBy("run-playbook")));
+    logActivity("click", `You clicked "${a.title}"`);
     set({ chips: [], pinnedRecordIds: [], pinnedChips: {} }); // each action starts fresh
     const n = a.pinCount ?? 5;
     for (const r of a.records.slice(0, n)) get().pinRecord(r);
@@ -457,7 +442,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       activePlaybookId: null,
       leftView: "home",
       liveNbs: null,
-      touched: panelsTouchedBy("run-playbook"),
       toast: `Loaded "${a.title}" with ${Math.min(n, a.records.length)} pinned record${Math.min(n, a.records.length) === 1 ? "" : "s"}. Click Run AI Agent.`,
     });
   },
@@ -469,7 +453,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       activeEntityKey: key,
       showOrderStatus: e.workflow.submitOrder === "done",
       nbsSource: null,
-      touched: panelsTouchedBy("select-deal"),
       entities: { ...s.entities, [key]: { ...e, customOmSummary: null } },
       ...(announce ? { toast: `Loaded Order Management context for ${e.accountName}.` } : {}),
     }));
@@ -494,13 +477,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const s = get();
     const entity = s.entities[s.activeEntityKey];
     const res = applyOrderAction(entity, action);
-    logActivity("click", `You ran the order step "${action}"${res.blocked ? " (blocked by a rule)" : ""}`, res.blocked ? "" : describeTouched(panelsTouchedBy("execute-order")));
+    logActivity("click", `You ran the order step "${action}"${res.blocked ? " (blocked by a rule)" : ""}`);
     set({
       entities: { ...s.entities, [entity.key]: res.entity },
       showOrderStatus:
         action === "seeStatus" && !res.blocked ? !s.showOrderStatus : (res.showStatus ?? s.showOrderStatus),
       nbsSource: res.blocked ? s.nbsSource : null,
-      touched: res.blocked ? s.touched : panelsTouchedBy("execute-order"),
       toast: res.toast || s.toast,
     });
   },
@@ -508,7 +490,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   toggleTask: (index) =>
     set((s) => ({
-      touched: panelsTouchedBy("toggle-task"),
       completedTasks: s.completedTasks.includes(index)
         ? s.completedTasks.filter((i) => i !== index)
         : [...s.completedTasks, index],
@@ -523,7 +504,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set((st) => ({
       createdRecords: [out.record, ...st.createdRecords],
       lastCreated: out.record,
-      touched: panelsTouchedBy("create-record"),
       lookupExtras: {
         ...st.lookupExtras,
         [objectType]: [...(st.lookupExtras[objectType] ?? []), out.option],
@@ -533,7 +513,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     return null;
   },
   recordCreated: (rec) => {
-    logActivity("click", `Created ${rec.objectType} "${rec.name}" in Salesforce`, describeTouched(panelsTouchedBy("create-record")));
+    logActivity("click", `Created ${rec.objectType} "${rec.name}" in Salesforce`);
     set((st) => ({
       createdRecords: [rec, ...st.createdRecords.filter((r) => r.id !== rec.id)],
       lastCreated: rec,
@@ -541,7 +521,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         ...st.lookupExtras,
         [rec.objectType]: [...(st.lookupExtras[rec.objectType] ?? []), { id: rec.id, label: rec.name }],
       },
-      touched: panelsTouchedBy("create-record"),
       toast: `${rec.objectType} created in Salesforce.`,
     }));
   },

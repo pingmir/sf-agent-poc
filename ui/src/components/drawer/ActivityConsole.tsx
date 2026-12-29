@@ -12,7 +12,7 @@ const COLORS: Record<LogKind, string> = {
   info: "text-slate-300",
 };
 
-/** DOS-style running commentary: what you clicked, which panels changed, what the AI was asked and what it suggested. */
+/** DOS-style running commentary: what you clicked and what was sent to the AI. Never repeats data shown in the panels. */
 export function ActivityConsole() {
   const lines = useActivityLog((s) => s.lines);
   const clear = useActivityLog((s) => s.clear);

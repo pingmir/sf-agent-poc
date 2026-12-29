@@ -1,9 +1,8 @@
-// Live commentary for the console under Plan Your Day: what the user did, which panels changed, what the AI was asked
-// and what it suggested. In memory only: never sent or stored, capped, and it holds no secrets (record names are
+// Live commentary for the console under Plan Your Day: what the user did and what was sent to the AI. It never repeats
+// data that is already on screen (results, suggestions, pins). In memory only: never sent or stored, capped, and no secrets (record names are
 // already on screen).
 import { create } from "zustand";
 import { isDemoMode } from "./config";
-import type { Panel } from "./focus";
 
 export type LogKind = "click" | "panel" | "ai" | "suggest" | "error" | "info";
 export interface LogLine {
@@ -23,9 +22,6 @@ export function formatLine(l: LogLine): string {
   return `[${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}] ${mark} ${l.text}`;
 }
 
-const PANEL_NAMES: Record<Panel, string> = { nbs: "Next Best Step", order: "Order Management", plan: "Plan Your Day", related: "Related Records" };
-/** "updated: Next Best Step, Order Management" for the panels a click changed ("" when none). */
-export const describeTouched = (touched: Panel[]) => (touched.length ? `updated: ${touched.map((p) => PANEL_NAMES[p]).join(", ")}` : "");
 
 /** Appends a line, keeping only the newest MAX_LINES. */
 export function appendLine(lines: LogLine[], line: LogLine): LogLine[] {
