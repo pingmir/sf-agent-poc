@@ -52,12 +52,13 @@ describe("live mode starts empty and stays real", () => {
     expect(s.leftView).toBe("home");
   });
 
-  it("every new action replaces the previous pins and chips", async () => {
+  it("single-record clicks add pins; whole-set actions replace them", async () => {
     const store = await liveStore();
     store.getState().analyzeRecord({ id: "00QgK00001TOM001AA", type: "Lead", name: "Tom Vance", detail: "IT" });
     store.getState().analyzeRecord({ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "75000" });
-    expect(store.getState().pinnedRecordIds).toEqual(["006gK00001ACME01AA"]);
-    expect(store.getState().chips).toEqual(["Opportunity: Acme"]);
+    expect(store.getState().pinnedRecordIds).toEqual(["00QgK00001TOM001AA", "006gK00001ACME01AA"]);
+    expect(store.getState().chips).toEqual(["Lead: Tom Vance", "Opportunity: Acme"]);
+    expect(store.getState().prompt).toContain("Tom Vance, Acme");
     store.getState().runLiveAction({ title: "T", prompt: "p", pinCount: 1, records: [{ id: "0Q0gK00001QUOTE1AA", type: "Quote", name: "Q1", detail: "" }] });
     expect(store.getState().pinnedRecordIds).toEqual(["0Q0gK00001QUOTE1AA"]);
     expect(store.getState().chips).toEqual(["Quote: Q1"]);
@@ -125,12 +126,12 @@ describe("live mode starts empty and stays real", () => {
     expect(store.getState().drillDocked).toBe(false);
   });
 
-  it("opening the data panel collapses everything but the prompt; closing restores the panels", async () => {
+  it("opening the data panel keeps every left panel open and moves focus to it", async () => {
     const store = await liveStore();
     expect(store.getState().leftPanels).toEqual({ plan: true, prompt: true, nbs: true, order: true }); // Plan Your Day starts open
     store.getState().openDrill("stage:A", "A", [], "test");
-    expect(store.getState().leftPanels).toEqual({ plan: false, prompt: true, nbs: false, order: false });
-    store.getState().openDrill("stage:B", "B", [], "test"); // swapping points keeps the first snapshot
+    expect(store.getState().leftPanels).toEqual({ plan: true, prompt: true, nbs: true, order: true }); // nothing collapses
+    expect(store.getState().activePanel).toBe("drill"); // focus moves to the data panel
     store.getState().closeDrill();
     expect(store.getState().leftPanels).toEqual({ plan: true, prompt: true, nbs: true, order: true });
     expect(store.getState().drill).toBeNull();
@@ -140,7 +141,7 @@ describe("live mode starts empty and stays real", () => {
     store.getState().openDrill("stage:A", "A", [], "test");
     store.getState().closeDrill(false);
     store.getState().togglePanel("nbs");
-    expect(store.getState().leftPanels).toEqual({ plan: false, prompt: true, nbs: true, order: false });
+    expect(store.getState().leftPanels).toEqual({ plan: true, prompt: true, nbs: false, order: true });
   });
 
   it("tracks the active panel: the one last toggled or clicked, one at a time", async () => {
@@ -166,7 +167,7 @@ describe("live mode starts empty and stays real", () => {
     store.getState().applyFrame({ type: "context", records: [{ id: "006gK00001ACME01AA", type: "Opportunity", name: "Acme", detail: "" }] });
     store.getState().applyFrame({ type: "done", object: { nbsHeadline: "Call Acme", nbsRationale: "Why: closing soon", confidence: "90%", priority: "High", impact: "$75K" } as never });
     const text = useActivityLog.getState().lines.map((l) => l.text).join("\n");
-    expect(text).toContain('You chose to analyze Opportunity "Acme"');
+    expect(text).toContain('You added Opportunity "Acme"');
     expect(text).toContain("updated: Next Best Step, Order Management, Related Records");
     expect(text).toContain("Run AI Agent: sending your prompt with 1 pinned record");
     expect(text).toContain("context received: 1 live CRM record");

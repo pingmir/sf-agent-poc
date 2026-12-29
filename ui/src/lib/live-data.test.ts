@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { removeNameFromPrompt, closeMonthTotals, gridDeals, paginate, stageTotals, orderActions, actionPrompt, activeRecord, salesActions, amountOf, analyzePrompt, filterRecords, typeCounts, liveOrderSteps, openDeals, openLeads, orgLabel } from "./live-data";
+import { removeNameFromPrompt, closeMonthTotals, gridDeals, paginate, stageTotals, orderActions, actionPrompt, activeRecord, salesActions, amountOf, analyzePrompt, pinsPrompt, filterRecords, typeCounts, liveOrderSteps, openDeals, openLeads, orgLabel } from "./live-data";
 import type { ContextRecord } from "./schemas";
 
 const rec = (id: string, type: string, status?: string): ContextRecord => ({ id, type, name: id, detail: "", status });
@@ -151,5 +151,11 @@ describe("live-data", () => {
       expect(removeNameFromPrompt('Analyze Lead "Tom" (IT) using my data.', "Tom")).toBe("Analyze Lead using my data.");
       expect(removeNameFromPrompt("Nothing here", "Tom")).toBe("Nothing here");
     });
+  });
+});
+
+describe("pinsPrompt", () => {
+  it("names every pinned record", () => {
+    expect(pinsPrompt(["A", "B", "C"])).toBe("Analyze these 3 records from my live Salesforce data: A, B, C. Recommend the next best step for each.");
   });
 });
