@@ -18,12 +18,11 @@ export function DrillPanel() {
   const setActive = useWorkspaceStore((s) => s.setActivePanel);
   const isOpen = drill !== null;
   const panelRef = useRef<HTMLElement>(null);
-  const drillKey = drill?.key;
 
-  // Move focus to the panel whenever a new chart point opens it.
+  // Every click that fills the panel (even the same point again) scrolls the page down to it.
   useEffect(() => {
-    if (drillKey) panelRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
-  }, [drillKey]);
+    if (drill) panelRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  }, [drill]);
 
   // Unless docked: any click outside the panel and the charts closes it, and so does Esc.
   useEffect(() => {
@@ -46,7 +45,7 @@ export function DrillPanel() {
   const today = new Date().toISOString().slice(0, 10);
 
   return (
-    <section ref={panelRef} aria-label="Chart data" data-drill-panel onPointerDownCapture={() => setActive("drill")} className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border-2 bg-white ${active ? "border-sr-coral" : "border-sr-sage"}`}>
+    <section ref={panelRef} aria-label="Chart data" data-drill-panel onPointerDownCapture={() => setActive("drill")} className={`flex h-[32rem] shrink-0 flex-col overflow-hidden rounded-xl border-2 bg-white ${active ? "border-sr-coral" : "border-sr-sage"}`}>
       <div className="z-10 flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2">
         <div className="min-w-0">
           <h2 className="truncate text-sm font-semibold text-slate-900">{(() => {

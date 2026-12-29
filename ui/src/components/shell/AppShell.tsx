@@ -24,7 +24,6 @@ import { TopHeader } from "./TopHeader";
 export function AppShell() {
   const leftView = useWorkspaceStore((s) => s.leftView);
   const playbookLabel = useWorkspaceStore((s) => s.playbookLabel);
-  const drillOpen = useWorkspaceStore((s) => s.drill !== null);
   const init = useInit();
   const signedOut = init.error instanceof ApiError && init.error.status === 401;
 
@@ -39,7 +38,7 @@ export function AppShell() {
         )}
         <div className="relative flex min-h-0 flex-1">
           <main className="flex min-w-0 flex-[3] basis-0 flex-col overflow-hidden p-4">
-            <div className={`space-y-4 overflow-y-auto ${drillOpen ? "max-h-[55%] shrink-0 pb-4" : "min-h-0 flex-1"}`}>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
               {leftView === "home" && (
                 <>
                   <CollapsiblePanel id="prompt" title="Prompt">
@@ -65,8 +64,8 @@ export function AppShell() {
               )}
               {leftView === "briefing" && <BriefingView />}
               {leftView === "leads" && <LeadsView />}
+              <DrillPanel />
             </div>
-            <DrillPanel />
           </main>
           <DockableDrawer />
           <RightRail />
