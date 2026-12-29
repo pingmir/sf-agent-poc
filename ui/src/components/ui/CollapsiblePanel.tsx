@@ -29,12 +29,12 @@ export function CollapsiblePanel({ id, title, children }: { id: PanelId; title: 
         data-panel-toggle
         aria-expanded={open}
         onClick={() => toggle(id)}
-        className={`flex w-full items-center justify-between rounded-lg border-l-4 border-sr-coral px-4 py-3 text-left text-[17px] font-semibold ${TONE} hover:brightness-95`}
+        className={`flex w-full items-center justify-between ${open ? "rounded-t-lg" : "rounded-lg"} border-l-4 border-sr-coral px-4 py-3 text-left text-[17px] font-semibold ${TONE} hover:brightness-95`}
       >
         {title}
         <span className="text-xs font-medium opacity-70">{open ? "Hide ▲" : "Show ▼"}</span>
       </button>
-      {open && <div className="mt-1.5">{children}</div>}
+      {open && <div className="[&>*]:rounded-t-none [&>*>*:first-child]:rounded-t-none">{children}</div>}
     </div>
   );
 }
