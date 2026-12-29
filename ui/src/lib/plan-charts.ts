@@ -123,3 +123,24 @@ export function drillHeading(source: string | undefined, title: string): string 
   const { from, name } = drillParts(source, title);
   return from ? `${from} > ${name}` : name;
 }
+
+export type DrillSort = "name" | "account" | "stage" | "amount" | "close" | "activity";
+
+/** Data-panel rows: filter by text (name, account, stage) and optional stage, then sort. Missing values sort last when ascending. */
+export function drillRows(records: ContextRecord[], q: { query: string; sort: DrillSort; dir: "asc" | "desc"; stage?: string }): ContextRecord[] {
+  const s = q.query.trim().toLowerCase();
+  const val = (r: ContextRecord): string | number =>
+    q.sort === "name" ? r.name.toLowerCase()
+    : q.sort === "account" ? (r.accountName ?? "").toLowerCase()
+    : q.sort === "stage" ? (r.status ?? r.type).toLowerCase()
+    : q.sort === "amount" ? (amountOf(r) ?? -1)
+    : q.sort === "close" ? (r.closeDate ?? "")
+    : (r.lastActivity ?? "");
+  const sign = q.dir === "asc" ? 1 : -1;
+  return records
+    .filter((r) => (!q.stage || (r.status ?? r.type) === q.stage) && (!s || `${r.name} ${r.accountName ?? ""} ${r.status ?? r.type}`.toLowerCase().includes(s)))
+    .sort((a, b) => {
+      const x = val(a), y = val(b);
+      return (x < y ? -1 : x > y ? 1 : 0) * sign || a.name.localeCompare(b.name);
+    });
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountRisks, amountBars, drillHeading, drillParts, taskProgress } from "./plan-charts";
+import { accountRisks, amountBars, drillHeading, drillParts, drillRows, taskProgress } from "./plan-charts";
 import type { ContextRecord } from "./schemas";
 
 const deal = (id: string, account: string, amount: number, closeDate: string, lastActivity?: string, status = "Prospecting"): ContextRecord => ({
@@ -90,5 +90,19 @@ describe("drillParts", () => {
   it("splits the originating panel from the title", () => {
     expect(drillParts("Accounts To Watch Out For › treemap", "SR Helix Foods · 2 deals at risk")).toEqual({ from: "Accounts To Watch Out For", name: "SR Helix Foods - 2 deals at risk" });
     expect(drillParts(undefined, "SR Deal 1")).toEqual({ from: undefined, name: "SR Deal 1" });
+  });
+});
+
+describe("drillRows", () => {
+  const r = (id: string, name: string, status: string, amount: number, account: string): ContextRecord => ({ id, type: "Opportunity", name, detail: `${amount} • ${status}`, status, accountName: account });
+  const rows = [r("1", "Beta", "Prospecting", 100, "Acme"), r("2", "Alpha", "Qualification", 300, "Zed"), r("3", "Gamma", "Prospecting", 200, "Bolt")];
+  it("sorts by name, amount and account in both directions", () => {
+    expect(drillRows(rows, { query: "", sort: "name", dir: "asc" }).map((x) => x.name)).toEqual(["Alpha", "Beta", "Gamma"]);
+    expect(drillRows(rows, { query: "", sort: "amount", dir: "desc" }).map((x) => x.name)).toEqual(["Alpha", "Gamma", "Beta"]);
+    expect(drillRows(rows, { query: "", sort: "account", dir: "asc" }).map((x) => x.name)).toEqual(["Beta", "Gamma", "Alpha"]);
+  });
+  it("filters by text and by stage", () => {
+    expect(drillRows(rows, { query: "bolt", sort: "name", dir: "asc" }).map((x) => x.name)).toEqual(["Gamma"]);
+    expect(drillRows(rows, { query: "", sort: "name", dir: "asc", stage: "Prospecting" }).map((x) => x.name)).toEqual(["Beta", "Gamma"]);
   });
 });

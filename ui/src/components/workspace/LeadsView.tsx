@@ -31,7 +31,7 @@ function LiveLeadsView() {
       {q.isPending && <p role="status" className="text-xs text-slate-500">Loading leads…</p>}
       {q.isError && <p role="alert" className="text-xs text-amber-900">Sign in with Salesforce to see your leads.</p>}
       {q.data && leads.length === 0 && <p className="text-xs text-slate-600">No open leads found for your user. If your leads belong to someone else, set PIPELINE_SCOPE=all.</p>}
-      <ul className="space-y-2">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-2">
         {leads.map((l) => (
           <li key={l.id} className="rounded-lg border border-slate-200 p-3">
             <div className="text-xs font-semibold text-slate-800">{l.name}</div>
@@ -65,7 +65,7 @@ function DemoLeadsView() {
           Matched to {CURRENT_USER}&apos;s active territory &amp; open Salesforce opportunities
         </p>
       </div>
-      <ul className="space-y-2">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-2">
         {LEAD_SIGNALS.map((l) => (
           <li key={l.name} className="rounded-lg border border-slate-200 p-3">
             <div className="text-xs font-semibold text-slate-800">

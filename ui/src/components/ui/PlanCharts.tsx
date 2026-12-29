@@ -97,7 +97,7 @@ export function Pie({ title, bars, selected, onSelect }: { title: string; bars: 
   const num = (b: AmountBar) => b.label.replace(/^SR Deal /, "");
   return (
     <Card title={title}>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col items-start gap-3">
         <svg viewBox="0 0 100 100" className="aspect-square w-32 shrink-0" role="img" aria-label={title}>
           {bars.map((b, i) => {
             const sweep = (b.value / total) * 2 * Math.PI;
@@ -114,7 +114,7 @@ export function Pie({ title, bars, selected, onSelect }: { title: string; bars: 
             return <path key={b.key} d={`M50 50 L${point(a0)} A${R} ${R} 0 ${sweep > Math.PI ? 1 : 0} 1 ${point(a0 + sweep)} Z`} {...common} />;
           })}
         </svg>
-        <ul className="grid min-w-0 flex-1 grid-cols-1 gap-y-0.5 text-[11px] text-slate-600">
+        <ul className="grid w-full min-w-0 grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-2 gap-y-0.5 text-[11px] text-slate-600">
           {bars.map((b, i) => (
             <li key={b.key}>
               <button
@@ -122,13 +122,12 @@ export function Pie({ title, bars, selected, onSelect }: { title: string; bars: 
                 aria-pressed={selected === b.key}
                 title={`${b.label}: ${money(b.value)}`}
                 onClick={() => onSelect?.(b.key)}
-                className={`flex w-full items-start gap-1.5 rounded px-1 py-0.5 text-left hover:bg-slate-50 ${selected === b.key ? "bg-slate-100 font-semibold" : ""}`}
+                className={`flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left hover:bg-slate-50 ${selected === b.key ? "bg-slate-100 font-semibold" : ""}`}
               >
-                <span className="mt-1 h-2 w-2 shrink-0 rounded-sm" style={{ background: COLORS[i % COLORS.length] }} />
-                {/* Label on top (truncates), amount underneath: nothing can overlap in a narrow card. */}
-                <span className="min-w-0 flex-1">
-                  <span className="block w-fit max-w-full truncate rounded bg-slate-200 px-1.5 text-[10px] font-semibold text-slate-700">{num(b)}</span>
-                  <span className="block font-medium text-slate-800">{money(b.value)}</span>
+                <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: COLORS[i % COLORS.length] }} />
+                <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                  <span className="min-w-0 truncate rounded bg-slate-200 px-1.5 text-[10px] font-semibold text-slate-700">{num(b)}</span>
+                  <span className="shrink-0 font-medium text-slate-800">{money(b.value)}</span>
                 </span>
               </button>
             </li>
