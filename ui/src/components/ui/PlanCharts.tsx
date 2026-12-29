@@ -187,3 +187,40 @@ export function Treemap({ title, blocks, selected, onSelect }: { title: string; 
     </Card>
   );
 }
+
+export interface Tile {
+  key: string;
+  label: string;
+  value: number;
+  note?: string;
+  warn?: boolean;
+}
+
+/** Proportional tiles (one per item, width by value). Used for amount by close month. */
+export function Tiles({ title, items, selected, onSelect }: { title: string; items: Tile[]; selected?: string; onSelect?: (key: string) => void }) {
+  const total = items.reduce((n, i) => n + i.value, 0);
+  if (items.length === 0 || total <= 0) return null;
+  return (
+    <Card title={title}>
+      <ul className="flex flex-wrap gap-1.5">
+        {items.map((i) => (
+          <li key={i.key} className="flex" style={{ flex: `${Math.max(1, Math.round((i.value / total) * 100))} 1 6rem` }}>
+            <button
+              type="button"
+              aria-pressed={selected === i.key}
+              title={`${i.label}: ${money(i.value)}${i.note ? `, ${i.note}` : ""}`}
+              onClick={() => onSelect?.(i.key)}
+              className={`flex h-24 w-full flex-col justify-between rounded-lg p-2 text-left text-white ${i.warn ? "bg-red-500" : "bg-sr-sage"} ${selected === i.key ? "ring-2 ring-slate-900/70" : "opacity-90 hover:opacity-100"}`}
+            >
+              <span className="text-xs font-semibold">{i.label}</span>
+              <span>
+                <span className="block text-base font-bold">{money(i.value)}</span>
+                {i.note && <span className="block text-[10px] opacity-90">{i.note}</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}

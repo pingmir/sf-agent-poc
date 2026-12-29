@@ -8,6 +8,7 @@ import {
   type DealSortKey,
 } from "@/lib/live-data";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
+import { Pie, Tiles } from "../ui/PlanCharts";
 import { SfLink } from "../ui/SfLink";
 
 const money = (n: number) => (n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `$${Math.round(n / 1000)}K` : `$${n}`);
@@ -56,8 +57,6 @@ export function LiveBriefingView() {
     }
     reset();
   };
-  const maxStage = Math.max(1, ...stages.map((s) => s.amount));
-  const maxMonth = Math.max(1, ...months.map((m) => m.amount));
 
   return (
     <section aria-labelledby="brief-heading" className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
@@ -155,33 +154,19 @@ export function LiveBriefingView() {
               ))}
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
-              <figure className="rounded-lg border border-slate-200 p-3">
-                <figcaption className="mb-2 text-[11px] font-semibold text-slate-700">Open amount by stage (click to filter)</figcaption>
-                <ul className="space-y-1.5">
-                  {stages.map((s) => (
-                    <li key={s.stage}>
-                      <button type="button" aria-pressed={stage === s.stage} onClick={() => { setStage(stage === s.stage ? undefined : s.stage); setMonth(undefined); reset(); }} className="block w-full text-left">
-                        <div className="flex justify-between text-[11px] text-slate-600"><span>{s.stage}</span><span>{money(s.amount)} · {s.count}</span></div>
-                        <div className="h-2.5 rounded bg-slate-100"><div className={`h-2.5 rounded ${stage === s.stage ? "bg-sr-navy" : "bg-sr-sage"}`} style={{ width: `${(s.amount / maxStage) * 100}%` }} /></div>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </figure>
-              <figure className="rounded-lg border border-slate-200 p-3">
-                <figcaption className="mb-2 text-[11px] font-semibold text-slate-700">Open amount by close month (click to filter)</figcaption>
-                <ul className="flex h-40 items-end gap-2">
-                  {months.map((m) => (
-                    <li key={m.key} className="flex h-full min-w-0 flex-1 flex-col justify-end">
-                      <button type="button" aria-pressed={month === m.key} title={`${m.label}: ${money(m.amount)}, ${m.count} deals`} onClick={() => { setMonth(month === m.key ? undefined : m.key); setStage(undefined); reset(); }} className="flex h-full flex-col justify-end text-center">
-                        <span className="text-[10px] text-slate-600">{money(m.amount)}</span>
-                        <span className={`block w-full rounded-t ${m.key === "overdue" ? "bg-red-500" : month === m.key ? "bg-sr-navy" : "bg-sr-sage"}`} style={{ height: `${Math.max(4, (m.amount / maxMonth) * 100)}%` }} />
-                        <span className="mt-1 truncate text-[10px] text-slate-500">{m.label}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </figure>
+              <Pie
+                title="Open amount by stage (click to filter)"
+                bars={stages.map((x) => ({ key: x.stage, label: x.stage, value: x.amount }))}
+                selected={stage}
+                onSelect={(k) => { setStage(stage === k ? undefined : k); setMonth(undefined); reset(); }}
+              />
+              <Tiles
+                title="Open amount by close month (click to filter)"
+                items={months.map((m) => ({ key: m.key, label: m.label, value: m.amount, note: `${m.count} deal${m.count === 1 ? "" : "s"}`, warn: m.key === "overdue" }))}
+                selected={month}
+                onSelect={(k) => { setMonth(month === k ? undefined : k); setStage(undefined); reset(); }}
+              />
+
             </div>
           </div>
         </>

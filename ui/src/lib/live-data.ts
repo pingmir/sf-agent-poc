@@ -59,6 +59,10 @@ export function orgLabel(instanceUrl: string | undefined): string {
   }
 }
 
+/** Prompt for several pinned records at once (one record uses analyzePrompt). Names only; the pins carry the data. */
+export const pinsPrompt = (names: string[]) =>
+  `Analyze these ${names.length} records from my live Salesforce data: ${names.join(", ")}. Recommend the next best step for each.`;
+
 export const analyzePrompt = (r: Pick<ContextRecord, "type" | "name" | "detail">) =>
   `Analyze ${r.type} "${r.name}"${r.detail ? ` (${r.detail})` : ""} using my live Salesforce data, and recommend the fastest next step.`;
 

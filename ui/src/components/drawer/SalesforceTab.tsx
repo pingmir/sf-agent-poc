@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { isDemoMode } from "@/lib/config";
 import { useInit } from "@/lib/hooks";
 import { filterRecords, paginate, typeCounts, type RecordSort } from "@/lib/live-data";
@@ -13,7 +13,7 @@ export function SalesforceTab() {
   return (
     <div className="space-y-5">
       {isDemoMode ? <DemoRelatedRecords /> : <LiveRelatedRecords />}
-      <details className="group rounded-xl border border-slate-200">
+      <details open className="group rounded-xl border border-slate-200">
         <summary className="cursor-pointer select-none px-3 py-2 text-xs font-semibold text-slate-900">Quick Create a record</summary>
         <div className="p-2">
           <QuickCreateRecord />
@@ -23,20 +23,7 @@ export function SalesforceTab() {
   );
 }
 
-const ROW_PX = 44; // two-line row
-const CHROME_PX = 430; // headers, search, chips, table head, pager, Quick Create bar
-
-/** Rows that fit the viewport so the tab never scrolls; recomputed on resize. */
-function useRowsPerPage(): number {
-  const [n, setN] = useState(10);
-  useEffect(() => {
-    const fit = () => setN(Math.min(30, Math.max(5, Math.floor((window.innerHeight - CHROME_PX) / ROW_PX))));
-    fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, []);
-  return n;
-}
+const PAGE_SIZE = 20;
 
 function LiveRelatedRecords() {
   const q = useInit();
@@ -47,7 +34,7 @@ function LiveRelatedRecords() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<RecordSort>("name");
   const [page, setPage] = useState(1);
-  const size = useRowsPerPage();
+  const size = PAGE_SIZE;
 
   const all = useMemo(() => q.data?.records ?? [], [q.data]);
   const fresh = created.filter((c) => !all.some((r) => r.id === c.id));
@@ -134,51 +121,35 @@ function LiveRelatedRecords() {
             ))}
           </div>
 
-          <div className="overflow-hidden rounded-lg border border-slate-200">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-2.5 py-1.5 font-semibold">Name</th>
-                  <th className="px-2.5 py-1.5 text-right font-semibold">Salesforce</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {view.rows.map((r) => {
-                  const isPinned = pinned.includes(r.id);
-                  return (
-                    <tr
-                      key={r.id}
-                      tabIndex={0}
-                      onClick={() => analyzeRecord(r)}
-                      onKeyDown={(e) => e.key === "Enter" && analyzeRecord(r)}
-                      className={`cursor-pointer hover:bg-slate-50 ${isPinned ? "bg-emerald-50/60" : ""}`}
-                    >
-                      <td className="px-2.5 py-1.5">
-                        <div className="font-medium text-slate-800">
-                          {r.name}
-                          {isPinned && <span className="ml-1.5 text-[10px] font-semibold text-sr-sage">Pinned</span>}
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          {type === "All" && <span className="mr-1 font-semibold uppercase">{r.type}</span>}
-                          {r.detail}
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-1.5 text-right align-top">
-                        <SfLink label="Open ↗" object={r.type} id={r.id} />
-                      </td>
-                    </tr>
-                  );
-                })}
-                {rows.length === 0 && (
-                  <tr>
-                    <td colSpan={2} className="px-2.5 py-3 text-center text-slate-500">
-                      No records match.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
+            {view.rows.map((r) => {
+              const isPinned = pinned.includes(r.id);
+              return (
+                <li
+                  key={r.id}
+                  tabIndex={0}
+                  onClick={() => analyzeRecord(r)}
+                  onKeyDown={(e) => e.key === "Enter" && analyzeRecord(r)}
+                  className={`flex cursor-pointer items-start justify-between gap-2 rounded-lg border p-2.5 text-xs hover:border-sr-sage/60 ${isPinned ? "border-sr-sage bg-emerald-50/60" : "border-slate-200"}`}
+                >
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-slate-800">
+                      {r.name}
+                      {isPinned && <span className="ml-1.5 text-[10px] font-semibold text-sr-sage">Pinned</span>}
+                    </div>
+                    <div className="truncate text-[11px] text-slate-500">
+                      {type === "All" && <span className="mr-1 font-semibold uppercase">{r.type}</span>}
+                      {r.detail}
+                    </div>
+                  </div>
+                  <span className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                    <SfLink label="Open ↗" object={r.type} id={r.id} />
+                  </span>
+                </li>
+              );
+            })}
+            {rows.length === 0 && <li className="col-span-full py-3 text-center text-xs text-slate-500">No records match.</li>}
+          </ul>
           {rows.length > 0 && (
             <div className="flex items-center justify-between text-[11px] text-slate-600">
               <button type="button" disabled={view.page <= 1} onClick={() => setPage(view.page - 1)} className="rounded-md border border-slate-200 px-2.5 py-1 font-medium text-sr-blue enabled:hover:bg-slate-50 disabled:opacity-40">

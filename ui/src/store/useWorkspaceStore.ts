@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { isDemoMode } from "@/lib/config";
 import { describeTouched, logActivity, useActivityLog } from "@/lib/activity";
-import { analyzePrompt, removeNameFromPrompt } from "@/lib/live-data";
+import { analyzePrompt, pinsPrompt, removeNameFromPrompt } from "@/lib/live-data";
 import { createRecord } from "@/lib/create-record";
 import { validateAttachment, type FileLike } from "@/lib/file-validator";
 import { CRM_LOOKUP_DATA, ORDER_ENTITIES, ORDER_PLAYBOOKS, PLAYBOOKS, SF_OBJECT_STORE } from "@/lib/mock-data";
@@ -241,7 +241,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
   },
   openDrill: (key, title, records, source) => {
-    logActivity("click", `You clicked ${title} in ${source}`, get().panelSnapshot ? "" : `data panel opened with ${records.length} record${records.length === 1 ? "" : "s"}; Plan Your Day, Next Best Step and Order Management collapsed`);
+    logActivity("click", `You clicked ${title} in ${source}`, `data panel opened with ${records.length} record${records.length === 1 ? "" : "s"}; the other panels stay open`);
     // Every chart click that can feed the LLM also loads its records as pins and a matching prompt, replacing earlier ones.
     if (records.length > 0) {
       set({ chips: [], pinnedRecordIds: [], pinnedChips: {} });
@@ -254,12 +254,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         touched: panelsTouchedBy("run-playbook"),
       });
     }
-    set((s) => ({
-      drill: { key, title, records, source },
-      // Make room: collapse everything but the prompt. Remember the first state only, so swapping points keeps it.
-      panelSnapshot: s.panelSnapshot ?? s.leftPanels,
-      leftPanels: { ...s.leftPanels, plan: false, nbs: false, order: false },
-    }));
+    // Focus moves to the data panel; no other panel is collapsed.
+    set({ drill: { key, title, records, source }, activePanel: "drill" });
   },
   closeDrill: (restore = true) => {
     if (get().drill) logActivity("panel", restore ? "data panel closed; the left panels were restored" : "data panel closed");
@@ -443,10 +439,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   analyzeRecord: (r) => {
-    logActivity("click", `You chose to analyze ${r.type} "${r.name}"`, "earlier pins were replaced; prompt loaded", describeTouched(panelsTouchedBy("select-deal")));
-    set({ chips: [], pinnedRecordIds: [], pinnedChips: {} }); // each action starts fresh
+    // Adds to the pins (multi-select). Whole-set actions (Sales/Order Actions, chart clicks) are the ones that replace them.
+    logActivity("click", `You added ${r.type} "${r.name}" to the prompt context`, "pinned; prompt updated", describeTouched(panelsTouchedBy("select-deal")));
     get().pinRecord(r);
-    set({ prompt: analyzePrompt(r), leftView: "home", liveNbs: null, touched: panelsTouchedBy("select-deal") });
+    const names = get().chips.map((c) => c.replace(/^[^:]+: /, ""));
+    set({ prompt: names.length > 1 ? pinsPrompt(names) : analyzePrompt(r), leftView: "home", liveNbs: null, touched: panelsTouchedBy("select-deal") });
   },
 
   runLiveAction: (a) => {
