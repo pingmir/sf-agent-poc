@@ -153,15 +153,35 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             <div className="p-3">
             <p className="line-clamp-2 text-xs leading-relaxed text-slate-800">{plan?.focus ?? (planLoading ? "Generating your plan…" : "Plan not available yet.")}</p>
             <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
-              {kpis.map((k) => (
-                <div key={k.label} className="rounded-md bg-white px-1 py-1.5">
-                  <dt className="sr-only">{k.label}</dt>
-                  <dd className="text-sm font-semibold text-slate-900">{k.value}</dd>
-                  <div className="text-[10px] text-slate-500" aria-hidden>
-                    {k.label}
+              {kpis.map((k) => {
+                const card = (
+                  <>
+                    <dt className="sr-only">{k.label}</dt>
+                    <dd className="text-sm font-semibold text-slate-900">{k.value}</dd>
+                    <div className="text-[10px] text-slate-500" aria-hidden>
+                      {k.label}
+                    </div>
+                  </>
+                );
+                // Live mode: each card opens the records behind its number in the data panel.
+                if (!live) return <div key={k.label} className="rounded-md bg-white px-1 py-1.5">{card}</div>;
+                const risk = k.label === "At-risk accounts";
+                const rows = risk ? atRiskDeals(d.records, today) : deals;
+                const title = risk ? "At-risk accounts" : k.label === "At Stake" ? "Open amount at stake" : "Active deals";
+                return (
+                  <div key={k.label} className="contents">
+                    <button
+                      type="button"
+                      data-drill-source
+                      aria-pressed={drillKey === `kpi:${k.label}`}
+                      onClick={() => openDrill(`kpi:${k.label}`, `${title} · ${plural(rows.length)}`, rows, `AI Deal Focus › ${k.label}`)}
+                      className={`rounded-md bg-white px-1 py-1.5 hover:bg-emerald-50 ${drillKey === `kpi:${k.label}` ? "ring-2 ring-sr-sage" : ""}`}
+                    >
+                      {card}
+                    </button>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </dl>
             </div>
           </section>

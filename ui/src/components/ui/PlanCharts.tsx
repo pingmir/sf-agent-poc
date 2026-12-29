@@ -122,13 +122,14 @@ export function Pie({ title, bars, selected, onSelect }: { title: string; bars: 
                 aria-pressed={selected === b.key}
                 title={`${b.label}: ${money(b.value)}`}
                 onClick={() => onSelect?.(b.key)}
-                className={`flex w-full items-center justify-between gap-2 rounded px-1 py-0.5 text-left hover:bg-slate-50 ${selected === b.key ? "bg-slate-100 font-semibold" : ""}`}
+                className={`flex w-full items-start gap-1.5 rounded px-1 py-0.5 text-left hover:bg-slate-50 ${selected === b.key ? "bg-slate-100 font-semibold" : ""}`}
               >
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: COLORS[i % COLORS.length] }} />
-                  <span className="shrink-0 rounded bg-slate-200 px-1.5 text-[10px] font-semibold text-slate-700">{num(b)}</span>
+                <span className="mt-1 h-2 w-2 shrink-0 rounded-sm" style={{ background: COLORS[i % COLORS.length] }} />
+                {/* Label on top (truncates), amount underneath: nothing can overlap in a narrow card. */}
+                <span className="min-w-0 flex-1">
+                  <span className="block w-fit max-w-full truncate rounded bg-slate-200 px-1.5 text-[10px] font-semibold text-slate-700">{num(b)}</span>
+                  <span className="block font-medium text-slate-800">{money(b.value)}</span>
                 </span>
-                <span className="shrink-0 font-medium text-slate-800">{money(b.value)}</span>
               </button>
             </li>
           ))}
