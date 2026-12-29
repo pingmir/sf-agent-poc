@@ -154,7 +154,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   pinnedChips: {},
   drill: null,
   drillDocked: false,
-  leftPanels: { plan: false, prompt: true, nbs: true, order: true },
+  leftPanels: { plan: true, prompt: true, nbs: true, order: true },
   panelSnapshot: null,
   activePanel: null,
   reasoning: false,
@@ -191,7 +191,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       pinnedChips: {},
       drill: null,
       drillDocked: false,
-      leftPanels: { plan: false, prompt: true, nbs: true, order: true },
+      leftPanels: { plan: true, prompt: true, nbs: true, order: true },
       panelSnapshot: null,
       activePanel: null,
       reasoning: false,
@@ -242,6 +242,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
   openDrill: (key, title, records, source) => {
     logActivity("click", `You clicked ${title} in ${source}`, get().panelSnapshot ? "" : `data panel opened with ${records.length} record${records.length === 1 ? "" : "s"}; Plan Your Day, Next Best Step and Order Management collapsed`);
+    // Every chart click that can feed the LLM also loads its records as pins and a matching prompt, replacing earlier ones.
+    if (records.length > 0) {
+      set({ chips: [], pinnedRecordIds: [], pinnedChips: {} });
+      for (const r of records.slice(0, 5)) get().pinRecord(r);
+      const names = records.slice(0, 5).map((r) => r.name).join(", ");
+      set({
+        prompt: records.length === 1 ? analyzePrompt(records[0]) : `${title}: ${records.length} records in my live Salesforce data. Focus on: ${names}. Recommend the next best step for each.`,
+        leftView: "home",
+        liveNbs: null,
+        touched: panelsTouchedBy("run-playbook"),
+      });
+    }
     set((s) => ({
       drill: { key, title, records, source },
       // Make room: collapse everything but the prompt. Remember the first state only, so swapping points keeps it.

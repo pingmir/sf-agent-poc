@@ -105,6 +105,17 @@ describe("live mode starts empty and stays real", () => {
     expect(store.getState().drill).toBeNull();
   });
 
+  it("a chart click pins its records and loads a prompt, replacing earlier pins", async () => {
+    const store = await liveStore();
+    const rec = (id: string, name: string) => ({ id, type: "Opportunity", name, detail: "x" });
+    store.getState().openDrill("stage:A", "Alpha · 2 deals", [rec("a", "Deal A"), rec("b", "Deal B")], "Pipeline View › funnel");
+    expect(store.getState().chips).toEqual(["Opportunity: Deal A", "Opportunity: Deal B"]);
+    expect(store.getState().prompt).toContain("Deal A, Deal B");
+    store.getState().openDrill("deal:c", "Deal C", [rec("c", "Deal C")], "Plan Your Day › pie");
+    expect(store.getState().chips).toEqual(["Opportunity: Deal C"]);
+    expect(store.getState().prompt).toContain("Deal C");
+  });
+
   it("the data panel can be docked and undocked, and starts undocked", async () => {
     const store = await liveStore();
     expect(store.getState().drillDocked).toBe(false);
@@ -116,8 +127,7 @@ describe("live mode starts empty and stays real", () => {
 
   it("opening the data panel collapses everything but the prompt; closing restores the panels", async () => {
     const store = await liveStore();
-    expect(store.getState().leftPanels).toEqual({ plan: false, prompt: true, nbs: true, order: true });
-    store.getState().togglePanel("plan");
+    expect(store.getState().leftPanels).toEqual({ plan: true, prompt: true, nbs: true, order: true }); // Plan Your Day starts open
     store.getState().openDrill("stage:A", "A", [], "test");
     expect(store.getState().leftPanels).toEqual({ plan: false, prompt: true, nbs: false, order: false });
     store.getState().openDrill("stage:B", "B", [], "test"); // swapping points keeps the first snapshot
@@ -178,7 +188,7 @@ describe("live mode starts empty and stays real", () => {
     store.getState().selectRailTab("home");
     const s = store.getState();
     expect([s.prompt, s.chips, s.pinnedRecordIds, s.drill, s.drillDocked, s.leftView, s.completedTasks, s.activePanel, s.liveNbs]).toEqual(["", [], [], null, false, "home", [], null, null]);
-    expect(s.leftPanels).toEqual({ plan: false, prompt: true, nbs: true, order: true });
+    expect(s.leftPanels).toEqual({ plan: true, prompt: true, nbs: true, order: true });
     expect(useActivityLog.getState().lines).toEqual([]);
   });
 });

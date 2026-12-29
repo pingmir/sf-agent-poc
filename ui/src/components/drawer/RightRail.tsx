@@ -17,7 +17,7 @@ export function RightRail() {
   const { railTab, leftView, drawerCollapsed, selectRailTab, toggleCollapse } = useWorkspaceStore();
 
   return (
-    <nav aria-label="Workspace navigation" className="flex w-12 shrink-0 flex-col items-center gap-1.5 border-l border-slate-200 bg-slate-100 py-3">
+    <nav aria-label="Workspace navigation" className="flex w-16 shrink-0 flex-col items-center gap-1.5 border-l border-slate-200 bg-slate-100 py-3">
       {drawerCollapsed && (
         <button
           type="button"
@@ -38,13 +38,13 @@ export function RightRail() {
             aria-pressed={active}
             title={label}
             onClick={() => selectRailTab(id)}
-            className={`flex w-9 flex-col items-center gap-1.5 rounded-lg py-3 text-[11px] font-medium transition ${
+            className={`flex w-12 flex-col items-center gap-2 rounded-lg py-3 text-sm font-semibold transition ${
               active
                 ? "bg-sr-coral text-sr-navy shadow-xs hover:brightness-95"
                 : "text-slate-600 hover:bg-slate-200/70"
             }`}
           >
-            <Icon className="h-4 w-4" aria-hidden />
+            <Icon className="h-5 w-5" aria-hidden />
             <span className="[writing-mode:vertical-rl]">{label}</span>
           </button>
         );

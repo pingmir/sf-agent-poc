@@ -25,7 +25,7 @@ export function PlanYourDayTab() {
 /** Same bar style as the left-panel headings (CollapsiblePanel): tinted, 17px semibold, left accent. */
 function PanelHeading({ id, tone, children, aside }: { id?: string; tone: string; children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className={`flex items-center justify-between gap-3 rounded-lg border-l-4 border-sr-coral px-4 py-3 ${tone}`}>
+    <div className={`flex items-center justify-between gap-3 rounded-t-lg border-l-4 border-sr-coral px-4 py-3 ${tone}`}>
       <h3 id={id} className="text-[17px] font-semibold">
         {children}
       </h3>
@@ -148,9 +148,10 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
 
       {variant === "panel" && (
         <ActiveZone id="right:focus">
-          <section className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
+          <section className="overflow-hidden rounded-lg border border-emerald-200 bg-emerald-50/60">
             <PanelHeading tone="bg-emerald-50 text-emerald-950">AI Deal Focus</PanelHeading>
-            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-800">{plan?.focus ?? (planLoading ? "Generating your plan…" : "Plan not available yet.")}</p>
+            <div className="p-3">
+            <p className="line-clamp-2 text-xs leading-relaxed text-slate-800">{plan?.focus ?? (planLoading ? "Generating your plan…" : "Plan not available yet.")}</p>
             <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
               {kpis.map((k) => (
                 <div key={k.label} className="rounded-md bg-white px-1 py-1.5">
@@ -162,13 +163,14 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
                 </div>
               ))}
             </dl>
+            </div>
           </section>
         </ActiveZone>
       )}
 
       {live && variant === "panel" && (
         <ActiveZone id="right:pipeline">
-          <section aria-labelledby="pipeline-view-heading" className="space-y-2">
+          <section aria-labelledby="pipeline-view-heading">
             <PanelHeading
               id="pipeline-view-heading"
               tone="bg-sky-50 text-sky-950"
@@ -181,7 +183,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             >
               Pipeline View
             </PanelHeading>
-            <div className="grid items-start gap-2 @lg:grid-cols-2">
+            <div className="grid items-start gap-2 rounded-b-lg border border-t-0 border-sky-100 p-2 @lg:grid-cols-2">
               <Donut title="Open amount by stage (click a slice)" slices={slices} total={deals.reduce((n, x) => n + (amountOf(x) ?? 0), 0)} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(sl) => showStage(sl.label, sl.members, "Pipeline View › Open amount by stage (donut)")} />
               <Funnel title="Deals by stage (click a stage)" rows={funnel} selected={drillKey?.startsWith("stage:") ? drillKey.slice(6) : undefined} onSelect={(stage) => showStage(stage, [stage], "Pipeline View › Deals by stage (funnel)")} />
             </div>
@@ -300,8 +302,9 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
 
       {!showMain && (
         <ActiveZone id="right:risk">
-          <section aria-labelledby="risk-heading" className="space-y-1.5">
+          <section aria-labelledby="risk-heading">
             <PanelHeading id="risk-heading" tone="bg-orange-50 text-orange-950">Accounts To Watch Out For</PanelHeading>
+            <div className="space-y-1.5 rounded-b-lg border border-t-0 border-orange-100 p-2">
             <p className="text-[11px] text-slate-500">Open deals past their close date or with nothing logged in 14 days.</p>
             <Treemap
               title="Amount at risk by account (click a block)"
@@ -313,6 +316,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
               }}
             />
             {risks.length === 0 && <p className="text-xs text-slate-500">No accounts at risk in the loaded deals.</p>}
+            </div>
           </section>
         </ActiveZone>
       )}
