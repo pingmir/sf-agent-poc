@@ -1,9 +1,10 @@
 "use client";
 
 import { Pin, PinOff, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { amountOf } from "@/lib/live-data";
-import { drillParts } from "@/lib/plan-charts";
+import { drillParts, drillRows, type DrillSort } from "@/lib/plan-charts";
+import type { ContextRecord } from "@/lib/schemas";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { SfLink } from "../ui/SfLink";
 
@@ -79,40 +80,101 @@ export function DrillPanel() {
       {drill.records.length === 0 ? (
         <p className="p-4 text-xs text-slate-500">No records for this selection.</p>
       ) : (
-        <div className="min-h-0 flex-1 overflow-auto">
-          <table className="w-full min-w-[640px] text-left text-xs">
-            <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
-              <tr>
-                <th scope="col" className="px-4 py-1.5 font-semibold">Deal</th>
-                <th scope="col" className="px-3 py-1.5 font-semibold">Account</th>
-                <th scope="col" className="px-3 py-1.5 font-semibold">Stage</th>
-                <th scope="col" className="px-3 py-1.5 text-right font-semibold">Amount</th>
-                <th scope="col" className="px-3 py-1.5 font-semibold">Close date</th>
-                <th scope="col" className="px-3 py-1.5 font-semibold">Last activity</th>
-                <th scope="col" className="px-4 py-1.5 text-right font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {drill.records.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-1.5 font-medium text-slate-800">{r.name}</td>
-                  <td className="px-3 py-1.5 text-slate-600">{r.accountName ?? "–"}</td>
-                  <td className="px-3 py-1.5 text-slate-600">{r.status ?? r.type}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{amountOf(r) != null ? `$${(amountOf(r) as number).toLocaleString("en-US")}` : "–"}</td>
-                  <td className={`px-3 py-1.5 tabular-nums ${r.closeDate && r.closeDate < today ? "font-semibold text-red-700" : "text-slate-600"}`}>{r.closeDate ?? "–"}</td>
-                  <td className="px-3 py-1.5 tabular-nums text-slate-600">{r.lastActivity ?? "None logged"}</td>
-                  <td className="whitespace-nowrap px-4 py-1.5 text-right">
-                    <SfLink label="Open ↗" object={r.type} id={r.id} className="mr-3" />
-                    <button type="button" onClick={() => analyzeRecord(r)} className="rounded-md bg-sr-sage px-2.5 py-1 text-[11px] font-medium text-white hover:bg-sr-sage-hover">
-                      Analyze
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DrillTable key={drill.key} records={drill.records} today={today} onAnalyze={analyzeRecord} />
       )}
     </section>
+  );
+}
+
+const COLS: { key: DrillSort; label: string; right?: boolean }[] = [
+  { key: "name", label: "Deal" },
+  { key: "account", label: "Account" },
+  { key: "stage", label: "Stage" },
+  { key: "amount", label: "Amount", right: true },
+  { key: "close", label: "Close date" },
+  { key: "activity", label: "Last activity" },
+];
+
+/** The records table with a text filter, a stage filter and click-to-sort headers. Resets when another chart point opens. */
+function DrillTable({ records, today, onAnalyze }: { records: ContextRecord[]; today: string; onAnalyze: (r: ContextRecord) => void }) {
+  const [query, setQuery] = useState("");
+  const [stage, setStage] = useState("");
+  const [sort, setSort] = useState<DrillSort>("amount");
+  const [dir, setDir] = useState<"asc" | "desc">("desc");
+  const stages = useMemo(() => [...new Set(records.map((r) => r.status ?? r.type))].sort(), [records]);
+  const rows = useMemo(() => drillRows(records, { query, sort, dir, stage: stage || undefined }), [records, query, sort, dir, stage]);
+  const header = (k: DrillSort) => {
+    if (sort === k) setDir(dir === "asc" ? "desc" : "asc");
+    else {
+      setSort(k);
+      setDir(k === "amount" ? "desc" : "asc");
+    }
+  };
+
+  return (
+    <>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-2">
+        <input
+          type="search"
+          aria-label="Filter records"
+          placeholder="Filter by name, account or stage…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="w-64 rounded-md border border-slate-300 px-2 py-1 text-xs"
+        />
+        {stages.length > 1 && (
+          <select aria-label="Filter by stage" value={stage} onChange={(e) => setStage(e.target.value)} className="rounded-md border border-slate-300 px-1.5 py-1 text-xs">
+            <option value="">All stages</option>
+            {stages.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        )}
+        <span className="ml-auto text-[11px] text-slate-500">{rows.length === records.length ? `${records.length} records` : `${rows.length} of ${records.length}`}</span>
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto">
+        <table className="w-full min-w-[640px] text-left text-xs">
+          <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+            <tr>
+              {COLS.map((c) => (
+                <th key={c.key} scope="col" aria-sort={sort === c.key ? (dir === "asc" ? "ascending" : "descending") : "none"} className={`px-3 py-1.5 font-semibold first:px-4 ${c.right ? "text-right" : ""}`}>
+                  <button type="button" onClick={() => header(c.key)} className="uppercase hover:text-slate-800">
+                    {c.label} {sort === c.key ? (dir === "asc" ? "▲" : "▼") : ""}
+                  </button>
+                </th>
+              ))}
+              <th scope="col" className="px-4 py-1.5 text-right font-semibold">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((r) => (
+              <tr key={r.id} className="hover:bg-slate-50">
+                <td className="px-4 py-1.5 font-medium text-slate-800">{r.name}</td>
+                <td className="px-3 py-1.5 text-slate-600">{r.accountName ?? "–"}</td>
+                <td className="px-3 py-1.5 text-slate-600">{r.status ?? r.type}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{amountOf(r) != null ? `$${(amountOf(r) as number).toLocaleString("en-US")}` : "–"}</td>
+                <td className={`px-3 py-1.5 tabular-nums ${r.closeDate && r.closeDate < today ? "font-semibold text-red-700" : "text-slate-600"}`}>{r.closeDate ?? "–"}</td>
+                <td className="px-3 py-1.5 tabular-nums text-slate-600">{r.lastActivity ?? "None logged"}</td>
+                <td className="whitespace-nowrap px-4 py-1.5 text-right">
+                  <SfLink label="Open ↗" object={r.type} id={r.id} className="mr-3" />
+                  <button type="button" onClick={() => onAnalyze(r)} className="rounded-md bg-sr-sage px-2.5 py-1 text-[11px] font-medium text-white hover:bg-sr-sage-hover">
+                    Analyze
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-4 py-4 text-center text-slate-500">
+                  No records match.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
