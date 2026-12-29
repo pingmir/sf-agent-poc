@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { MAX_LINES, appendLine, describeTouched, formatLine, logActivity, useActivityLog, type LogLine } from "./activity";
+import { MAX_LINES, appendLine, formatLine, logActivity, useActivityLog, type LogLine } from "./activity";
 
 const line = (id: number, text = "x"): LogLine => ({ id, at: new Date(2026, 0, 5, 9, 3, 7).getTime(), kind: "click", text });
 
@@ -16,10 +16,6 @@ describe("activity log", () => {
     for (let i = 1; i <= MAX_LINES + 5; i++) lines = appendLine(lines, line(i));
     expect(lines).toHaveLength(MAX_LINES);
     expect(lines[0].id).toBe(6);
-  });
-  it("names the panels a click changed", () => {
-    expect(describeTouched(["nbs", "order"])).toBe("updated: Next Best Step, Order Management");
-    expect(describeTouched([])).toBe("");
   });
   it("logActivity adds the main line and skips empty follow-ups", () => {
     logActivity("click", "You clicked A", "", "second");

@@ -6,7 +6,6 @@ import { AttachObjectModal } from "../modals/AttachObjectModal";
 import { Toast } from "../ui/Toast";
 import { BriefingView } from "../workspace/BriefingView";
 import { LeadsView } from "../workspace/LeadsView";
-import { PanelFocus } from "@/components/ui/PanelFocus";
 import { NextBestStepCard } from "../workspace/NextBestStepCard";
 import { OrderManagementCard } from "../workspace/OrderManagementCard";
 import { PromptCard } from "../workspace/PromptCard";
@@ -45,9 +44,7 @@ export function AppShell() {
                     <PromptCard />
                   </CollapsiblePanel>
                   <CollapsiblePanel id="nbs" title="Next Best Step">
-                    <PanelFocus panel="nbs">
                       <NextBestStepCard />
-                    </PanelFocus>
                   </CollapsiblePanel>
                   <CollapsiblePanel id="plan" title="Plan Your Day">
                     <section aria-labelledby="plan-main-heading" className="rounded-xl border border-slate-200 bg-white p-4">
@@ -56,9 +53,7 @@ export function AppShell() {
                     </section>
                   </CollapsiblePanel>
                   <CollapsiblePanel id="order" title="Order Management">
-                    <PanelFocus panel="order">
                       <OrderManagementCard />
-                    </PanelFocus>
                   </CollapsiblePanel>
                 </>
               )}

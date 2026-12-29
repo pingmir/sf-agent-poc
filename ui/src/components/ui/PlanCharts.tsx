@@ -97,8 +97,8 @@ export function Pie({ title, bars, selected, onSelect }: { title: string; bars: 
   const num = (b: AmountBar) => b.label.replace(/^SR Deal /, "");
   return (
     <Card title={title}>
-      <div className="flex flex-col items-center gap-3">
-        <svg viewBox="0 0 100 100" className="aspect-square w-40 shrink-0" role="img" aria-label={title}>
+      <div className="flex items-center gap-3">
+        <svg viewBox="0 0 100 100" className="aspect-square w-32 shrink-0" role="img" aria-label={title}>
           {bars.map((b, i) => {
             const sweep = (b.value / total) * 2 * Math.PI;
             const color = COLORS[i % COLORS.length];
@@ -114,7 +114,7 @@ export function Pie({ title, bars, selected, onSelect }: { title: string; bars: 
             return <path key={b.key} d={`M50 50 L${point(a0)} A${R} ${R} 0 ${sweep > Math.PI ? 1 : 0} 1 ${point(a0 + sweep)} Z`} {...common} />;
           })}
         </svg>
-        <ul className="grid w-full min-w-0 grid-cols-1 gap-y-0.5 text-[11px] text-slate-600">
+        <ul className="grid min-w-0 flex-1 grid-cols-1 gap-y-0.5 text-[11px] text-slate-600">
           {bars.map((b, i) => (
             <li key={b.key}>
               <button

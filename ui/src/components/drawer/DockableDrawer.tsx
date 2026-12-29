@@ -2,7 +2,6 @@
 
 import { ChevronRight, PanelRight, PictureInPicture2 } from "lucide-react";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
-import { PanelFocus } from "@/components/ui/PanelFocus";
 import { PlanYourDayTab } from "./PlanYourDayTab";
 import { PlaybooksTab } from "./PlaybooksTab";
 import { SalesforceTab } from "./SalesforceTab";
@@ -56,16 +55,12 @@ export function DockableDrawer() {
         className={`flex min-h-0 flex-1 flex-col overflow-y-auto p-4 ${activePanel === `right:${railTab}` ? "ring-2 ring-inset ring-sr-coral" : ""}`}
       >
         {railTab === "plan" && (
-          <PanelFocus panel="plan">
             <PlanYourDayTab />
-          </PanelFocus>
         )}
         {railTab === "actions" && <PlaybooksTab kind="sales" />}
         {railTab === "order-actions" && <PlaybooksTab kind="order" />}
         {railTab === "salesforce" && (
-          <PanelFocus panel="related">
             <SalesforceTab />
-          </PanelFocus>
         )}
       </div>
     </aside>
