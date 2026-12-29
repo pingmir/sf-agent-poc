@@ -36,10 +36,10 @@ function PanelHeading({ id, tone, children, aside }: { id?: string; tone: string
 
 /** Graph on the left, data cards in an auto-fill grid on the right; the graph slot is optional (demo mode has none). */
 function Split({ graph, children }: { graph?: ReactNode; children: ReactNode }) {
-  const grid = "grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] content-start gap-2";
+  const grid = "grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] content-start gap-2";
   if (!graph) return <div className={grid}>{children}</div>;
   return (
-    <div className="grid items-start gap-3 @md:grid-cols-[minmax(12rem,20rem)_minmax(0,1fr)]">
+    <div className="grid items-start gap-3 @md:grid-cols-[minmax(9rem,11rem)_minmax(0,1fr)]">
       {graph}
       <div className={grid}>{children}</div>
     </div>
@@ -212,8 +212,8 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
       )}
 
       {showMain && (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(26rem,1fr))] items-start gap-4">
-          <section className="@container space-y-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-4">
+          <section className="@container min-w-0 space-y-2">
             <SectionHeading n={1} title="Deal-Closing Priorities" />
             <Split
               graph={
@@ -269,7 +269,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             </Split>
           </section>
 
-          <section className="@container space-y-2">
+          <section className="@container min-w-0 space-y-2">
             <SectionHeading n={2} title="Priority Tasks (LLM Recommended)" />
             <Split graph={<Ring title="Task progress" {...taskProgress((plan?.tasks ?? []).length, completedTasks)} />}>
               {(plan?.tasks ?? []).map((t, i) => (
@@ -281,7 +281,7 @@ export function PlanSections({ variant }: { variant: "panel" | "main" }) {
             </Split>
           </section>
 
-          <section className="@container space-y-2">
+          <section className="@container min-w-0 space-y-2">
             <SectionHeading n={3} title="Accounts To Watch (At Risk)" />
             <Split
               graph={

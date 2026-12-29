@@ -37,7 +37,7 @@ export function AppShell() {
         )}
         <div className="relative flex min-h-0 flex-1">
           <main className="flex min-w-0 flex-[3] basis-0 flex-col overflow-hidden p-4">
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden pb-4">
               {leftView === "home" && (
                 <>
                   <CollapsiblePanel id="prompt" title="Prompt">
